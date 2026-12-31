@@ -172,12 +172,14 @@ function openRoute(route) {
       iconAnchor: [13, 13],
     });
   }
+  let expanded = false;
   function select(i, fromList = false) {
     if (selected !== i) $("stopnav").click();
     selected = i;
     renderList();
-    renderDetail();
-    if (fromList) $("detail").scrollIntoView({ block: "start" });
+    if (fromList) expanded = true;
+    if (expanded) renderActions();
+    if (fromList) $("list").children[i].scrollIntoView({ block: "start" });
     if (!map && !googleMap) return;
     if (googleMap) {
       googleMap.update(selected, visited);
@@ -196,33 +198,26 @@ function openRoute(route) {
       });
     }
   }
-  function renderDetail() {
+  function updateDistance() {
+    if (!current || !$("distance")) return;
+    const metres = Math.round(L.latLng(current).distanceTo(coords(points[selected])));
+    $("distance").textContent = "距我直线 " +
+      (metres >= 1000 ? (metres / 1000).toFixed(1) + " km" : metres + " m");
+  }
+  function renderActions() {
     const p = points[selected],
       next = points[selected + 1];
     const q = encodeURIComponent(
       p.uncertain ? p.en + " Vientiane Laos" : p.lat + "," + p.lng,
     );
-    let dist = current
-      ? Math.round(L.latLng(current).distanceTo(coords(p)))
-      : null;
-    $("detail").innerHTML =
-      '<div class="detailtop"><span class="num">' +
-      p.id +
-      "</span><h2>" +
-      label(p) +
-      "</h2>" +
-      (p.uncertain ? '<span class="tag">待核对</span>' : "") +
-      "</div><p>" +
-      p.en +
-      (dist !== null
-        ? " · 距我直线 " +
-          (dist >= 1000 ? (dist / 1000).toFixed(1) + " km" : dist + " m")
-        : "") +
-      "</p><p>" +
-      p.description +
-      ' <a class="source" href="' +
-      p.source +
-      '" target="_blank" rel="noopener">资料</a></p><div class="actions"><button class="primary" id="navigate">规划' +
+    const row = $("list").children[selected];
+    row.querySelector(".names").insertAdjacentHTML("beforeend", '<small id="distance"></small>');
+    updateDistance();
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    row.after(actions);
+    actions.innerHTML =
+      '<button class="primary" id="navigate">规划' +
       mode +
       '路线</button><button class="secondary" id="arrived">' +
       (visited.has(p.id) ? "取消到访" : "标记到访") +
@@ -232,7 +227,8 @@ function openRoute(route) {
       (route.bike ? "bicycling" : "walking") +
       "&destination=" +
       q +
-      '" target="_blank" rel="noopener">Google Maps</a></div>';
+      '" target="_blank" rel="noopener">Google Maps</a>' +
+      '<a class="source" href="' + p.source + '" target="_blank" rel="noopener">资料</a>';
     $("navigate").onclick = () => navigate(p);
     $("arrived").onclick = () => {
       if (visited.has(p.id)) visited.delete(p.id);
@@ -247,7 +243,6 @@ function openRoute(route) {
   }
   async function init() {
     renderList();
-    renderDetail();
     if (!window.L) {
       $("maperror").hidden = false;
       return;
@@ -476,7 +471,7 @@ function openRoute(route) {
     }
     $("location").classList.add("tracking");
     status("位置已更新 · 精度约 " + Math.round(pos.coords.accuracy) + " m");
-    renderDetail();
+    updateDistance();
   }
   function instruction(step) {
     const m = step.maneuver,
@@ -535,6 +530,7 @@ function openRoute(route) {
     const controller = new AbortController();
     routeRequest = controller;
     $("navbox").hidden = false;
+    $("navbox").scrollIntoView({ block: "start" });
     $("navstatus").textContent = "正在规划至 " + p.cn + " 的" + mode + "道路…";
     $("directions").textContent = "";
     following = false;

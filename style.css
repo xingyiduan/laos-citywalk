@@ -17,7 +17,6 @@ a {
 header,
 .top,
 .actions,
-.detailtop,
 .tools {
   display: flex;
   align-items: center;
@@ -127,7 +126,6 @@ footer,
   margin-top: 8px;
 }
 .card,
-#detail,
 #navbox {
   display: block;
   background: white;
@@ -223,19 +221,14 @@ button,
 }
 .actions {
   flex-wrap: wrap;
-  margin-top: 12px;
-  gap: 6px;
+  margin: 4px 0 14px;
+  gap: 8px;
 }
 .tag {
   background: #fff1d9;
   color: #85530d;
   white-space: nowrap;
 }
-#detail p {
-  font-size: 14px;
-  margin-top: 4px;
-}
-#detail h2,
 .top h2 {
   font-size: 18px;
 }
@@ -331,8 +324,7 @@ button,
   .city {
     height: 205px;
   }
-  .card,
-  #detail {
+  .card {
     padding: 14px;
   }
   .tools {
