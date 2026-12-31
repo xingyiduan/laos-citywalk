@@ -1472,3 +1472,151 @@ sources.lpwalk = sources.lpwalkbank = [
 ];
 shorter.lpwalk = [0, 5, 1, 2, 3, 4, 6, 7, 8, 9, 10];
 shorter.lpwalkbank = [0, 5, 6, 7, 8, 9, 4, 3, 2, 1, 10, 11];
+// Vientiane afternoon
+const atelier = {
+  "id": "atelier",
+  "city": "v",
+  "bike": false,
+  "name": "万象慢逛 · 从手织小店到湄公河日落",
+  "time": "约 4.5 小时",
+  "desc": "14:00 从 Le Trio 的烘焙香气出发，逛独立设计、手织布与香氛小店，傍晚在湄公河边喝第二杯咖啡，等日落、逛夜市。\n\n建议 14:00–18:30，夜市可继续逛。各站时间是逛店参考，步行和试衣可灵活调整。第 2、3 站在同一栋楼，地图上的两个编号共用一个入口。日落早的月份，建议缩短第二杯咖啡的停留时间。\n\nHer Works 和 YAIMAII 官网标注每日 09:00–21:00。TaiBaan Crafts 周一至周六 09:30–20:00，周日 14:00–20:00。节假日或临时调整请先查看各店资料。",
+  "stops": [
+    {
+      "id": 1,
+      "cn": "Le Trio Coffee",
+      "en": "老挝精品咖啡烘焙店",
+      "slot": "14:00–14:40",
+      "description": "先点一杯老挝咖啡，问问今天有哪些波罗芬高原的豆子可以手冲。等咖啡稍凉再喝一口，挑一包喜欢的烘焙度带走。下一段按步行路网约 560 米，给自己多留几分钟。",
+      "lat": 17.9645,
+      "lng": 102.607006,
+      "source": "https://www.petitfute.com/v52331-vientiane/c1169-s-amuser-sortir/c182-bar-cafe/c219-coffee-shop-et-salon-de-the/1458497-le-trio-coffee.html",
+      "photo": {
+        "id": 901,
+        "author": "François Bianco",
+        "caption": "老挝烘焙豆 · 示意",
+        "file": "Freshly_roasted_coffee_(12847088253).jpg",
+        "license": "licenses/by-sa/2.0"
+      }
+    },
+    {
+      "id": 2,
+      "cn": "Her Works",
+      "en": "独立设计 · 一楼",
+      "slot": "14:45–15:25",
+      "description": "先看包袋上的刺绣，再翻到内侧看看口袋、里衬和收边。这个老挝品牌把不同地区女性手艺人的织绣用在日常服饰与家居中。可以问问店员，你看中的那块布来自哪个村庄。逛完直接上二楼。",
+      "lat": 17.964996,
+      "lng": 102.6060521,
+      "source": "https://herworks.com/locations-vientiane-luangprabang/",
+      "highlight": true,
+      "offsetX": -17,
+      "photo": {
+        "id": 902,
+        "author": "shankar s.",
+        "caption": "老挝织造工艺 · 示意",
+        "file": "Weaving_traditional_Laotian_garments_(14419334228).jpg",
+        "license": "licenses/by/2.0"
+      }
+    },
+    {
+      "id": 3,
+      "cn": "YAIMAII",
+      "en": "设计师服饰 · Her Works 二楼",
+      "slot": "15:25–15:45",
+      "description": "和上一站共用入口，无须出门。选一件宽松上衣，看看传统织纹落在领口、袖边还是整片衣身，再试试自然光下面料的颜色。和楼下的包袋对照，能看出相似的织物怎样随着剪裁改变。",
+      "lat": 17.964996,
+      "lng": 102.6060521,
+      "source": "https://herworks.com/locations-vientiane-luangprabang/",
+      "offsetX": 17,
+      "photo": {
+        "id": 903,
+        "author": "shankar s.",
+        "caption": "老挝染织衣料 · 示意",
+        "file": "Traditional_Laotian_garments_laid_out_to_dry_after_dyeing_(14418521759).jpg",
+        "license": "licenses/by/2.0"
+      }
+    },
+    {
+      "id": 4,
+      "cn": "米赛寺与老城街巷",
+      "en": "Wat Mixai",
+      "slot": "15:45–16:00",
+      "description": "从店铺走到米赛寺门口，先看两旁的夜叉守卫和层叠屋檐，再回头看看老街的木窗、遮阳篷和街角咖啡馆。只在街边欣赏也很合适。",
+      "lat": 17.965211,
+      "lng": 102.605278,
+      "source": ""
+    },
+    {
+      "id": 5,
+      "cn": "TaiBaan Crafts",
+      "en": "天然染色与手工织物",
+      "slot": "16:00–16:30",
+      "description": "摸一摸手纺棉的粗细变化，展开两条围巾比较植物染的深浅。想挑一件能每天用的东西，可以看看手织桌旗、餐垫和布包，顺便问清楚第一次下水怎么洗。",
+      "lat": 17.965001,
+      "lng": 102.603046,
+      "source": "https://www.taibaancrafts.com/contact-us/",
+      "photo": {
+        "id": 910,
+        "author": "shankar s.",
+        "caption": "老挝传统织机 · 示意",
+        "file": "A_basic_loom_for_weaving_Laotian_traditional_scarves_and_garments_(14418689887).jpg",
+        "license": "licenses/by/2.0"
+      }
+    },
+    {
+      "id": 6,
+      "cn": "T’Shop Lai Gallery",
+      "en": "植物香氛与生活杂货",
+      "slot": "16:30–17:10",
+      "description": "从手工皂和精油闻起，挑一两种喜欢的植物香气，再去看木制器皿与纸品。想带一份轻便的礼物，单块手工皂就很合适。离开前问问楼上有没有展览。",
+      "lat": 17.965761,
+      "lng": 102.60268,
+      "source": "https://www.petitfute.co.uk/v52331-vientiane/c1168-shopping-mode-cadeaux/c408-galerie-d-art/267527-t-shop-lai-gallery.html",
+      "highlight": true,
+      "photo": {
+        "id": 913,
+        "author": "Wi9",
+        "caption": "精油瓶 · 品类示意",
+        "file": "Essential_Oils.jpg",
+        "license": "publicdomain/zero/1.0"
+      }
+    },
+    {
+      "id": 7,
+      "cn": "Café Sinouk Khemkong",
+      "en": "湄公河畔咖啡馆",
+      "slot": "17:10–18:10",
+      "description": "选临河露台或二楼窗边，点一杯冰拿铁和一份法式甜点，比较它和下午第一杯咖啡的口感。若太阳已接近河对岸的屋顶，就提前动身，走到夜市一带还要约 10 分钟。",
+      "lat": 17.963587,
+      "lng": 102.603933,
+      "source": "https://sinouk-coffee.com/locations/cafe-khemkong/",
+      "highlight": true,
+      "photo": {
+        "id": 907,
+        "author": "Kris Martyn",
+        "caption": "老挝咖啡 · 示意",
+        "file": "Laos_coffee.jpg",
+        "license": "licenses/by-sa/4.0"
+      }
+    },
+    {
+      "id": 8,
+      "cn": "湄公河日落与夜市",
+      "en": "Vientiane Night Market",
+      "slot": "18:10 以后",
+      "description": "先走到河岸开阔处，看天色从对岸的泰国一侧慢慢暗下来，再沿摊位逛夜市。地图标在河滨夜市一带，摊位会随季节调整。日落时间随月份变化，想拍晚霞可以先来河边，之后再喝咖啡。",
+      "lat": 17.961471,
+      "lng": 102.606158,
+      "source": "https://www.openstreetmap.org/way/1126005592",
+      "photo": {
+        "id": 908,
+        "author": "Christophe95",
+        "caption": "万象湄公河畔市场",
+        "file": "Market_along_the_Mekong_in_Vientiane.jpg",
+        "license": "licenses/by-sa/4.0"
+      }
+    }
+  ]
+};
+atelier.stops[3].photo=points[19].photo;
+atelier.stops[3].source=points[19].source;
+routes.splice(routes.findIndex(r=>r.id==="mekong")+1,0,atelier);

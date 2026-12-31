@@ -266,6 +266,7 @@ function openRoute(route) {
               <span class="names"><span class="num ${visited.has(p.id) ? "done" : ""}">${visited.has(p.id) ? "✓" : p.id}</span>
               <strong>${label(p)}</strong> ${p.book === 13 ? '<span class="tag">已停业</span>' : p.uncertain ? '<span class="tag">待核对</span>' : ""}
               <small>${p.en}${p.book ? " · 原书 " + p.book : ""}</small></span>
+              ${p.slot ? `<span class="visit-time">${p.slot}${p.highlight ? "<b>★ 推荐</b>" : ""}</span>` : ""}
               <span class="desc">${p.description}</span>
             </button>
             <button class="photo" data-index="${i}" aria-label="放大照片 · ${p.photo.caption}">
@@ -297,7 +298,7 @@ function openRoute(route) {
         (visited.has(p.id) ? "✓" : p.id) +
         "</span>",
       iconSize: [27, 27],
-      iconAnchor: [13, 13],
+      iconAnchor: [13 - (p.offsetX || 0), 13],
     });
   }
   let expanded = false;
@@ -364,6 +365,17 @@ function openRoute(route) {
       '<a class="source" href="' +
       p.source +
       '" target="_blank" rel="noopener">资料</a>';
+    if (p.slot && p.id !== 4 && p.id !== 8) {
+      const shop = document.createElement("a");
+      shop.className = "source";
+      shop.href =
+        "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(p.cn + " Vientiane Laos");
+      shop.target = "_blank";
+      shop.rel = "noopener";
+      shop.textContent = "查看门店";
+      actions.append(shop);
+    }
     $("navigate").onclick = () => navigate(p);
     $("arrived").onclick = () => {
       if (visited.has(p.id)) visited.delete(p.id);

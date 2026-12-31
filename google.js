@@ -67,6 +67,7 @@ function googleView(g, element, points, onSelect, onDrag) {
     constructor(p, i) {
       super();
       this.pos = new g.LatLng(p.lat, p.lng);
+      this.offsetX = p.offsetX || 0;
       this.el = document.createElement("button");
       this.el.title = p.id + " " + p.cn;
       this.el.onclick = () => onSelect(i, true);
@@ -81,7 +82,7 @@ function googleView(g, element, points, onSelect, onDrag) {
       if (xy)
         Object.assign(this.el.style, {
           position: "absolute",
-          left: xy.x - 14 + "px",
+          left: xy.x - 14 + this.offsetX + "px",
           top: xy.y - 14 + "px",
           padding: "0",
         });

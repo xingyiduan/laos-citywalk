@@ -560,3 +560,21 @@ button,
     font-size: 12px;
   }
 }
+
+.visit-time {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #17654f;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.visit-time b {
+  color: #955318;
+  background: #fff1d9;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+}
