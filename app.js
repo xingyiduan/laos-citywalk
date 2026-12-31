@@ -252,7 +252,7 @@ function openRoute(route) {
       $("maperror").hidden = false;
       return;
     }
-    const key = browserKey();
+    const key = configuredKey();
     if (key && !googleUnavailable) {
       status("正在加载 Google Maps…");
       try {
@@ -260,7 +260,9 @@ function openRoute(route) {
         if (disposed) return;
         if (googleUnavailable) throw Error();
         authFailure = () => {
-          if (!disposed) render();
+          if (disposed || map) return;
+          googleUnavailable = true;
+          fallback();
         };
         googleMap = googleView(
           g,
@@ -277,11 +279,21 @@ function openRoute(route) {
       } catch {
         if (disposed) return;
         googleUnavailable = true;
-        googleMap?.remove();
-        googleMap = null;
-        $("map").replaceChildren();
       }
     }
+    fallback();
+  }
+  function fallback() {
+    if (disposed || map) return;
+    authFailure = null;
+    if (googleMap) {
+      googleMap.remove();
+      googleMap = null;
+    }
+    const container = $("map").cloneNode(false);
+    container.removeAttribute("style");
+    container.removeAttribute("class");
+    $("map").replaceWith(container);
     map = L.map("map", { zoomControl: false, preferCanvas: true });
     L.control.zoom({ position: "topright" }).addTo(map);
     const tiles = L.tileLayer(
@@ -317,9 +329,15 @@ function openRoute(route) {
       markers.push(marker);
     });
     fullRoute(false);
-    if (key)
-      status("Google 地图加载失败，已切换备用地图。请检查密钥、域名和网络。");
-    overview();
+    if (!showRoad) {
+      showRoad = true;
+      toggleRoad();
+    } else overview();
+    if (selected) select(selected, true);
+    if (lastFix) updatePosition(lastFix);
+    if (activePath) drawNavigation(activePath);
+    if (googleUnavailable)
+      status("Google 地图暂不可用，已切换至 OpenStreetMap。");
     map.on("dragstart", () => (following = false));
   }
   function overview() {
@@ -388,6 +406,7 @@ function openRoute(route) {
     $("fullroute").textContent = showRoad ? "停靠顺序" : "全程道路";
     overview();
   }
+  let lastFix, activePath;
   function locate() {
     if (!map && !googleMap) {
       status("地图加载中，请稍候");
@@ -408,41 +427,7 @@ function openRoute(route) {
     status("正在定位，请允许浏览器访问位置。");
     following = true;
     watch = navigator.geolocation.watchPosition(
-      (pos) => {
-        current = [pos.coords.latitude, pos.coords.longitude];
-        if (disposed) return;
-        if (googleMap) {
-          googleMap.locate(current, pos.coords.accuracy);
-          if (following) googleMap.focus(current);
-        } else {
-          if (!userMarker) {
-            userMarker = L.marker(current, {
-              icon: L.divIcon({
-                className: "",
-                html: '<div class="userdot"></div>',
-                iconSize: [19, 19],
-                iconAnchor: [9, 9],
-              }),
-              zIndexOffset: 1000,
-            }).addTo(map);
-            accuracy = L.circle(current, {
-              radius: pos.coords.accuracy,
-              color: "#2478e5",
-              fillOpacity: 0.1,
-              weight: 1,
-            }).addTo(map);
-          }
-          userMarker.setLatLng(current);
-          accuracy.setLatLng(current).setRadius(pos.coords.accuracy);
-          if (following)
-            map.setView(current, Math.max(map.getZoom(), 16), {
-              animate: false,
-            });
-        }
-        $("location").classList.add("tracking");
-        status("位置已更新 · 精度约 " + Math.round(pos.coords.accuracy) + " m");
-        renderDetail();
-      },
+      updatePosition,
       (err) => {
         if (disposed) return;
         status(
@@ -456,6 +441,42 @@ function openRoute(route) {
       },
       { enableHighAccuracy: true, timeout: 16000, maximumAge: 5000 },
     );
+  }
+  function updatePosition(pos) {
+    lastFix = pos;
+    current = [pos.coords.latitude, pos.coords.longitude];
+    if (disposed) return;
+    if (googleMap) {
+      googleMap.locate(current, pos.coords.accuracy);
+      if (following) googleMap.focus(current);
+    } else {
+      if (!userMarker) {
+        userMarker = L.marker(current, {
+          icon: L.divIcon({
+            className: "",
+            html: '<div class="userdot"></div>',
+            iconSize: [19, 19],
+            iconAnchor: [9, 9],
+          }),
+          zIndexOffset: 1000,
+        }).addTo(map);
+        accuracy = L.circle(current, {
+          radius: pos.coords.accuracy,
+          color: "#2478e5",
+          fillOpacity: 0.1,
+          weight: 1,
+        }).addTo(map);
+      }
+      userMarker.setLatLng(current);
+      accuracy.setLatLng(current).setRadius(pos.coords.accuracy);
+      if (following)
+        map.setView(current, Math.max(map.getZoom(), 16), {
+          animate: false,
+        });
+    }
+    $("location").classList.add("tracking");
+    status("位置已更新 · 精度约 " + Math.round(pos.coords.accuracy) + " m");
+    renderDetail();
   }
   function instruction(step) {
     const m = step.maneuver,
@@ -485,6 +506,19 @@ function openRoute(route) {
       (step.distance > 0 ? " · " + Math.round(step.distance) + " 米" : "")
     );
   }
+  function drawNavigation(path) {
+    if (googleMap) {
+      googleMap.navigation(path);
+      googleMap.fit(path);
+      return;
+    }
+    navLine = L.polyline(path, {
+      color: "#2879e1",
+      weight: 6,
+      opacity: 0.95,
+    }).addTo(map);
+    map.fitBounds(navLine.getBounds(), { padding: [30, 50], maxZoom: 17 });
+  }
   async function navigate(p) {
     if (!map && !googleMap) return;
     if (
@@ -504,6 +538,7 @@ function openRoute(route) {
     $("navstatus").textContent = "正在规划至 " + p.cn + " 的" + mode + "道路…";
     $("directions").textContent = "";
     following = false;
+    activePath = null;
     googleMap?.navigation(null);
     if (navLine) {
       map.removeLayer(navLine);
@@ -529,21 +564,8 @@ function openRoute(route) {
       const route = data.routes[0];
       if (!route.geometry) throw Error("route");
       if (routeRequest !== controller) return;
-      if (googleMap) {
-        const path = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-        googleMap.navigation(path);
-        googleMap.fit(path);
-      } else {
-        navLine = L.polyline(
-          route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
-          { color: "#2879e1", weight: 6, opacity: 0.95 },
-        ).addTo(map);
-        map.fitBounds(navLine.getBounds(), {
-          paddingTopLeft: [30, 50],
-          paddingBottomRight: [30, 50],
-          maxZoom: 17,
-        });
-      }
+      activePath = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      drawNavigation(activePath);
       $("navstatus").textContent =
         "去 " +
         p.cn +
@@ -590,6 +612,7 @@ function openRoute(route) {
       routeRequest.abort();
       routeRequest = null;
     }
+    activePath = null;
     googleMap?.navigation(null);
     if (navLine) {
       map.removeLayer(navLine);

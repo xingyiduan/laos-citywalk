@@ -1,0 +1,42 @@
+name: Publish Citywalk
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare public files
+        env:
+          MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
+        run: |
+          mkdir site
+          cp index.html app.js style.css data.js roads.js google.js leaflet.js leaflet.css leaflet-LICENSE.txt lp.jpg v.jpg site/
+          node <<'JS'
+          const key = (process.env.MAPS_BROWSER_KEY || "").trim();
+          if (key && !/^AIza[A-Za-z0-9_-]{35}$/.test(key)) {
+            throw new Error("Check GOOGLE_MAPS_BROWSER_KEY format");
+          }
+          console.log(key ? "Google Maps enabled" : "OpenStreetMap only");
+          require("fs").writeFileSync("site/map-config.js", "window.citywalkMapsKey = " + JSON.stringify(key) + ";\n");
+          JS
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy

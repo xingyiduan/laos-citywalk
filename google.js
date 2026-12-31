@@ -1,39 +1,16 @@
-// A site-wide key must be restricted to the hosting origin and Maps JavaScript API.
-const siteBrowserKey = "";
-const keyName = "laos-citywalk.mapsKey";
 let mapsSDK;
 let authFailure;
 let googleUnavailable = false;
-function browserKey() {
+
+function configuredKey() {
+  if (window.citywalkMapsKey) return window.citywalkMapsKey;
+  // Keep existing installations usable during the site-wide rollout.
   try {
-    return localStorage.getItem(keyName) || siteBrowserKey;
+    return localStorage.getItem("laos-citywalk.mapsKey");
   } catch {
-    return siteBrowserKey;
+    return null;
   }
 }
-const settings = document.querySelector("#settings");
-document.querySelector("#configure").onclick = () => {
-  settings.querySelector("form").reset();
-  settings.querySelector("output").textContent = browserKey()
-    ? "已配置 Google Maps"
-    : "当前使用 OpenStreetMap";
-  settings.showModal();
-};
-settings.querySelector("form").onsubmit = (event) => {
-  event.preventDefault();
-  try {
-    if (event.submitter.id === "clearKey") localStorage.removeItem(keyName);
-    else
-      localStorage.setItem(
-        keyName,
-        settings.querySelector("input").value.trim(),
-      );
-    location.reload();
-  } catch {
-    settings.querySelector("output").textContent =
-      "浏览器禁止本地存储，请允许后重试。";
-  }
-};
 function loadGoogle(key) {
   if (!mapsSDK)
     mapsSDK = new Promise((resolve, reject) => {
@@ -77,6 +54,14 @@ function googleView(g, element, points, onSelect, onDrag) {
     gestureHandling: "greedy",
   });
   map.addListener("dragstart", onDrag);
+  // The script can load successfully even if Google later denies the map.
+  const fail = authFailure;
+  const firstTiles = setTimeout(fail, 12000);
+  g.event.addListenerOnce(map, "tilesloaded", () => clearTimeout(firstTiles));
+  const errors = new MutationObserver(() => {
+    if (element.querySelector(".gm-err-container, .gm-err-content")) fail();
+  });
+  errors.observe(element, { childList: true, subtree: true });
   const position = ([lat, lng]) => ({ lat, lng });
   class Stop extends g.OverlayView {
     constructor(p, i) {
@@ -185,6 +170,8 @@ function googleView(g, element, points, onSelect, onDrag) {
       resizeDot();
     },
     remove() {
+      errors.disconnect();
+      clearTimeout(firstTiles);
       stops.forEach((stop) => stop.setMap(null));
       for (const obj of [road, nav, dot, range]) obj?.setMap(null);
       g.event.clearInstanceListeners(map);

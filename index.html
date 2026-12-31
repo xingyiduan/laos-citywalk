@@ -14,32 +14,7 @@
     <header>
       <a href="#" class="brand">Citywalk<span>·</span></a>
       <nav id="nav"></nav>
-      <button id="configure">地图设置</button>
     </header>
-    <dialog id="settings">
-      <form>
-        <h2>Google Maps</h2>
-        <output></output>
-        <p>
-          使用仅限本网站和 Maps JavaScript API
-          的浏览器密钥。设置保存在此浏览器，加载地图时发送给 Google。
-        </p>
-        <label
-          >API Key<input
-            required
-            type="password"
-            autocomplete="off"
-            pattern="[A-Za-z0-9_-]{20,}"
-        /></label>
-        <div class="actions">
-          <button class="primary">保存并启用</button
-          ><button formnovalidate id="clearKey">清除本机密钥</button
-          ><button type="button" onclick="this.closest('dialog').close()">
-            取消
-          </button>
-        </div>
-      </form>
-    </dialog>
     <main id="page"></main>
     <template id="trip">
       <section class="maparea">
@@ -79,6 +54,7 @@
     <script src="leaflet.js"></script>
     <script src="data.js"></script>
     <script src="roads.js"></script>
+    <script src="map-config.js"></script>
     <script src="google.js"></script>
     <script src="app.js"></script>
   </body>
