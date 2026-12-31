@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Citywalk · 老挝城市漫游</title>
+    <link rel="stylesheet" href="leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a href="#" class="brand">Citywalk<span>·</span></a>
+      <nav id="nav"></nav>
+    </header>
+    <main id="page"></main>
+    <template id="trip">
+      <section class="maparea">
+        <div id="map" aria-label="路线地图"></div>
+        <div id="maperror" hidden>地图组件加载失败</div>
+        <div class="tools">
+          <button id="location">◎ 我的位置</button
+          ><button id="overview">全程</button
+          ><button id="fullroute">停靠顺序</button>
+        </div>
+        <div id="notice" role="status"></div>
+      </section>
+      <section class="panel">
+        <div id="intro"></div>
+        <div id="navbox" hidden>
+          <b id="navstatus"></b>
+          <div id="directions"></div>
+          <button id="stopnav">退出导航</button>
+        </div>
+        <div id="detail"></div>
+        <div class="top">
+          <h2>沿途地点</h2>
+          <span id="progress"></span><button id="reset">重置进度</button>
+        </div>
+        <div id="list"></div>
+        <footer>
+          定位后可查看直线距离。点击规划会将起终点发送至
+          OSRM。路线按公开路网计算，开放时间及入口以现场为准。
+        </footer>
+      </section></template
+    >
+    <script src="leaflet.js"></script>
+    <script src="data.js"></script>
+    <script src="roads.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

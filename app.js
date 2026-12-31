@@ -1,0 +1,528 @@
+const page = document.getElementById("page");
+const cityPhoto = { lp: "lp.jpg", v: "v.jpg" };
+const cityRoutes = (city) => routes.filter((r) => r.city === city);
+const category = (r) => (r.bike ? "<em>Lonely Planet 推荐</em> 骑行" : "步行");
+const meta = (r) =>
+  category(r) +
+  "　" +
+  (roads[r.id][0] / 1000).toFixed(1) +
+  " km　·　" +
+  r.time +
+  "　·　" +
+  r.stops.length +
+  " 站";
+let dispose;
+function render() {
+  dispose?.();
+  dispose = null;
+  const [key, id] = location.hash.slice(1).split("/");
+  const city = Object.hasOwn(cities, key) ? key : null;
+  const route = cityRoutes(city).find((r) => r.id === id);
+  document.getElementById("nav").innerHTML =
+    '<a href="#">老挝</a>' +
+    (city ? '　/　<a href="#' + city + '">' + cities[city][0] + "</a>" : "");
+  document.title =
+    (route?.name || cities[city]?.[0] || "老挝城市漫游") + " · Citywalk";
+  page.className = route ? "trip" : "browse";
+  window.scrollTo(0, 0);
+  if (route) {
+    page.replaceChildren(
+      document.getElementById("trip").content.cloneNode(true),
+    );
+    dispose = openRoute(route);
+    return;
+  }
+  if (!city) {
+    page.innerHTML =
+      '<h1>想去哪里走走？</h1><h2>老挝 <small>Laos</small></h2><div class="grid">' +
+      Object.entries(cities)
+        .map(
+          ([k, [name, en]]) =>
+            '<a class="city" href="#' +
+            k +
+            '"><img alt="" src="' +
+            cityPhoto[k] +
+            '"><div><small>' +
+            en +
+            "</small><h2>" +
+            name +
+            "</h2></div><b>" +
+            cityRoutes(k).length +
+            " 条路线</b></a>",
+        )
+        .join("") +
+      "</div>" +
+      '<footer><details><summary>照片与地图来源</summary><a href="https://commons.wikimedia.org/wiki/File:Luang_Prabang_banner_Bank_of_Mekong_river.jpg">琅勃拉邦 · Axel / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a><br><a href="https://commons.wikimedia.org/wiki/File:Vientiane_(Laos)_banner_Pha_That_Luang.jpg">万象 · Benh LIEU SONG / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a><br>路线数据 © OpenStreetMap contributors · OSRM / FOSSGIS</details></footer>';
+    return;
+  }
+  page.innerHTML =
+    '<div class="hero"><img src="' +
+    cityPhoto[city] +
+    '" alt=""><h1>' +
+    cities[city][0] +
+    "<small>" +
+    cities[city][1] +
+    "</small></h1></div><h2>经典路线</h2>" +
+    cityRoutes(city)
+      .map(
+        (r) =>
+          '<a class="card" href="#' +
+          city +
+          "/" +
+          r.id +
+          '"><small>' +
+          meta(r) +
+          "</small><h2>" +
+          r.name +
+          "</h2><p>" +
+          r.desc.split("。")[0] +
+          "。</p><strong>" +
+          r.stops[0].cn +
+          "　至　" +
+          r.stops.at(-1).cn +
+          "</strong></a>",
+      )
+      .join("");
+}
+window.addEventListener("hashchange", render);
+render();
+function openRoute(route) {
+  const points = route.stops;
+  const mode = route.bike ? "骑行" : "步行";
+  const storageKey = route.bike ? "vientiane-visited" : "visited-" + route.id;
+  document.getElementById("intro").innerHTML =
+    "<small>" +
+    meta(route) +
+    "</small><h1>" +
+    route.name +
+    "</h1><p>" +
+    route.desc +
+    "</p>";
+  const $ = (id) => document.getElementById(id);
+  let selected = 0,
+    map,
+    userMarker,
+    accuracy,
+    current,
+    watch,
+    navLine,
+    routeRequest,
+    fullLine,
+    overviewLine,
+    showRoad = true,
+    following = false;
+  let visited = new Set();
+  try {
+    visited = new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"));
+  } catch {}
+  const save = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...visited]));
+    } catch {}
+  };
+  const markers = [];
+  const coords = (p) => [p.lat, p.lng];
+  const label = (p) => p.cn;
+  function renderList() {
+    $("progress").textContent =
+      "已到访 " + visited.size + " / " + points.length;
+    $("list").innerHTML = points
+      .map(
+        (p, i) =>
+          '<button class="poi' +
+          (selected === i ? " active" : "") +
+          '" data-index="' +
+          i +
+          '" ' +
+          (selected === i ? 'aria-current="step"' : "") +
+          '><span class="num ' +
+          (visited.has(p.id) ? "done" : "") +
+          '">' +
+          (visited.has(p.id) ? "✓" : p.id) +
+          '</span><span class="names"><strong>' +
+          label(p) +
+          "</strong><small>" +
+          p.en +
+          '</small><span class="desc">' +
+          p.description +
+          "</span></span>" +
+          (p.uncertain ? '<span class="tag">待核对</span>' : "") +
+          '<span class="chev">›</span></button>',
+      )
+      .join("");
+    $("list")
+      .querySelectorAll("button")
+      .forEach(
+        (b) => (b.onclick = () => select(Number(b.dataset.index), true)),
+      );
+  }
+  function pin(p, i) {
+    return L.divIcon({
+      className: "",
+      html:
+        '<span class="pin ' +
+        (p.uncertain ? "pending " : "") +
+        (selected === i ? "active" : "") +
+        '">' +
+        (visited.has(p.id) ? "✓" : p.id) +
+        "</span>",
+      iconSize: [27, 27],
+      iconAnchor: [13, 13],
+    });
+  }
+  function select(i, fromList = false) {
+    if (selected !== i) $("stopnav").click();
+    selected = i;
+    renderList();
+    renderDetail();
+    if (fromList) $("detail").scrollIntoView({ block: "start" });
+    if (!map) return;
+    markers.forEach((marker, j) => {
+      marker.setIcon(pin(points[j], j));
+      marker.setZIndexOffset(j === i ? 500 : 0);
+    });
+    following = false;
+    if (fromList) {
+      map.setView(coords(points[i]), Math.max(map.getZoom(), 16), {
+        animate: false,
+      });
+    }
+  }
+  function renderDetail() {
+    const p = points[selected],
+      next = points[selected + 1];
+    const q = encodeURIComponent(
+      p.uncertain ? p.en + " Vientiane Laos" : p.lat + "," + p.lng,
+    );
+    let dist =
+      current && map ? Math.round(map.distance(current, coords(p))) : null;
+    $("detail").innerHTML =
+      '<div class="detailtop"><span class="num">' +
+      p.id +
+      "</span><h2>" +
+      label(p) +
+      "</h2>" +
+      (p.uncertain ? '<span class="tag">待核对</span>' : "") +
+      "</div><p>" +
+      p.en +
+      (dist !== null
+        ? " · 距我直线 " +
+          (dist >= 1000 ? (dist / 1000).toFixed(1) + " km" : dist + " m")
+        : "") +
+      "</p><p>" +
+      p.description +
+      ' <a class="source" href="' +
+      p.source +
+      '" target="_blank" rel="noopener">资料</a></p><div class="actions"><button class="primary" id="navigate">规划' +
+      mode +
+      '路线</button><button class="secondary" id="arrived">' +
+      (visited.has(p.id) ? "取消到访" : "标记到访") +
+      "</button>" +
+      (next ? '<button class="secondary" id="next">下一站</button>' : "") +
+      '<a class="source" href="https://www.google.com/maps/dir/?api=1&travelmode=' +
+      (route.bike ? "bicycling" : "walking") +
+      "&destination=" +
+      q +
+      '" target="_blank" rel="noopener">Google Maps</a></div>';
+    $("navigate").onclick = () => navigate(p);
+    $("arrived").onclick = () => {
+      if (visited.has(p.id)) visited.delete(p.id);
+      else visited.add(p.id);
+      save();
+      select(selected);
+    };
+    if (next) $("next").onclick = () => select(selected + 1, true);
+  }
+  function status(message) {
+    $("notice").textContent = message;
+  }
+  function init() {
+    renderList();
+    renderDetail();
+    if (!window.L) {
+      $("maperror").hidden = false;
+      return;
+    }
+    map = L.map("map", { zoomControl: false, preferCanvas: true });
+    L.control.zoom({ position: "topright" }).addTo(map);
+    const tiles = L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · <a href="https://routing.openstreetmap.de/about.html">OSRM/FOSSGIS</a> · <a href="https://www.openstreetmap.org/edit#map=16/17.965/102.608">修正地图</a>',
+      },
+    );
+    tiles.addTo(map);
+    let tileLoaded = false;
+    tiles.on("tileload", () => {
+      tileLoaded = true;
+    });
+    tiles.on("tileerror", () => {
+      if (!tileLoaded) status("底图未加载，地点与顺序仍可浏览；请检查网络。");
+    });
+    overviewLine = L.polyline(points.map(coords), {
+      color: "#176b53",
+      weight: 4,
+      opacity: 0.75,
+      dashArray: "7 7",
+    }).addTo(map);
+    points.forEach((p, i) => {
+      const marker = L.marker(coords(p), {
+        icon: pin(p, i),
+        title: p.id + " " + p.cn,
+      }).addTo(map);
+      marker.on("click", () => {
+        select(i, true);
+      });
+      markers.push(marker);
+    });
+    fullRoute(false);
+    overview();
+    map.on("dragstart", () => (following = false));
+  }
+  function overview() {
+    if (!map) return;
+    following = false;
+    const bounds = L.latLngBounds(points.map(coords));
+    if (showRoad) bounds.extend(fullLine.getBounds());
+    map.fitBounds(bounds, {
+      paddingTopLeft: [30, 60],
+      paddingBottomRight: [40, 55],
+      maxZoom: 17,
+      animate: false,
+    });
+  }
+  function routeNotice(distance) {
+    status(
+      "沿道路" +
+        mode +
+        "约 " +
+        (distance / 1000).toFixed(1) +
+        " km" +
+        (route.bike ? " · 原书 5 km，含绕行" : ""),
+    );
+  }
+  function fullRoute() {
+    const [distance, path] = roads[route.id];
+    fullLine = L.polyline(path, { color: "#146b52", weight: 5 }).addTo(map);
+    fullLine.routeDistance = distance;
+    map.removeLayer(overviewLine);
+    routeNotice(distance);
+  }
+  function toggleRoad() {
+    if (!map) return;
+    if (!fullLine) {
+      fullRoute(true);
+      return;
+    }
+    showRoad = !showRoad;
+    if (showRoad) {
+      map.removeLayer(overviewLine);
+      fullLine.addTo(map).bringToBack();
+      routeNotice(fullLine.routeDistance);
+    } else {
+      map.removeLayer(fullLine);
+      overviewLine.addTo(map).bringToBack();
+      status("虚线表示书中停靠顺序，实际道路可切回绿实线。");
+    }
+    $("fullroute").textContent = showRoad ? "停靠顺序" : "全程道路";
+    overview();
+  }
+  function locate() {
+    if (!map || !navigator.geolocation) {
+      status("当前浏览器无法使用定位。");
+      return;
+    }
+    if (watch !== undefined) {
+      if (current) {
+        following = true;
+        map.setView(current, 17);
+      } else status("正在等待手机定位…");
+      return;
+    }
+    status("正在定位，请允许浏览器访问位置。");
+    following = true;
+    watch = navigator.geolocation.watchPosition(
+      (pos) => {
+        current = [pos.coords.latitude, pos.coords.longitude];
+        if (!userMarker) {
+          userMarker = L.marker(current, {
+            icon: L.divIcon({
+              className: "",
+              html: '<div class="userdot"></div>',
+              iconSize: [19, 19],
+              iconAnchor: [9, 9],
+            }),
+            zIndexOffset: 1000,
+          }).addTo(map);
+          accuracy = L.circle(current, {
+            radius: pos.coords.accuracy,
+            color: "#2478e5",
+            fillOpacity: 0.1,
+            weight: 1,
+          }).addTo(map);
+        }
+        userMarker.setLatLng(current);
+        accuracy.setLatLng(current).setRadius(pos.coords.accuracy);
+        if (following)
+          map.setView(current, Math.max(map.getZoom(), 16), { animate: false });
+        $("location").classList.add("tracking");
+        status("位置已更新 · 精度约 " + Math.round(pos.coords.accuracy) + " m");
+        renderDetail();
+      },
+      (err) => {
+        status(
+          err.code === 1
+            ? "定位权限未开启，请在浏览器设置中允许。"
+            : "暂时无法获取定位，请稍后重试。",
+        );
+        navigator.geolocation.clearWatch(watch);
+        watch = undefined;
+        following = false;
+      },
+      { enableHighAccuracy: true, timeout: 16000, maximumAge: 5000 },
+    );
+  }
+  function instruction(step) {
+    const m = step.maneuver,
+      road = step.name ? " · " + step.name : "";
+    const direction =
+      {
+        left: "左转",
+        right: "右转",
+        "slight left": "向左前方",
+        "slight right": "向右前方",
+        "sharp left": "向左急转",
+        "sharp right": "向右急转",
+        straight: "直行",
+        uturn: "掉头",
+      }[m.modifier] || "继续前行";
+    const action =
+      m.type === "depart"
+        ? "出发"
+        : m.type === "arrive"
+          ? "到达目的地"
+          : m.type.includes("roundabout")
+            ? "进入环岛" + (m.exit ? "，从第 " + m.exit + " 个出口驶出" : "")
+            : direction;
+    return (
+      action +
+      road +
+      (step.distance > 0 ? " · " + Math.round(step.distance) + " 米" : "")
+    );
+  }
+  async function navigate(p) {
+    if (!map) return;
+    if (
+      p.uncertain &&
+      !confirm("此地点的旧址或现址仍需核实。按当前参考坐标规划路线？")
+    )
+      return;
+    if (!current) {
+      locate();
+      status("请先取得当前位置，再点击规划" + mode + "路线。");
+      return;
+    }
+    if (routeRequest) routeRequest.abort();
+    const controller = new AbortController();
+    routeRequest = controller;
+    $("navbox").hidden = false;
+    $("navstatus").textContent = "正在规划至 " + p.cn + " 的" + mode + "道路…";
+    $("directions").textContent = "";
+    following = false;
+    if (navLine) {
+      map.removeLayer(navLine);
+      navLine = null;
+    }
+    const address =
+      "https://routing.openstreetmap.de/routed-" +
+      (route.bike ? "bike" : "foot") +
+      "/route/v1/driving/" +
+      current[1] +
+      "," +
+      current[0] +
+      ";" +
+      p.lng +
+      "," +
+      p.lat +
+      "?overview=full&geometries=geojson&steps=true&generate_hints=false";
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const res = await fetch(address, { signal: controller.signal });
+      if (!res.ok) throw Error("route");
+      const data = await res.json();
+      const route = data.routes[0];
+      if (!route.geometry) throw Error("route");
+      if (routeRequest !== controller) return;
+      navLine = L.polyline(
+        route.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
+        { color: "#2879e1", weight: 6, opacity: 0.95 },
+      ).addTo(map);
+      map.fitBounds(navLine.getBounds(), {
+        paddingTopLeft: [30, 50],
+        paddingBottomRight: [30, 50],
+        maxZoom: 17,
+      });
+      $("navstatus").textContent =
+        "去 " +
+        p.cn +
+        " · " +
+        (route.distance / 1000).toFixed(2) +
+        " km · 约 " +
+        Math.max(1, Math.round(route.duration / 60)) +
+        " 分钟";
+      const directionList = route.legs.flatMap((leg) =>
+        leg.steps.map(instruction),
+      );
+      $("directions").replaceChildren(
+        ...directionList.map((s, i) => {
+          const d = document.createElement("div");
+          d.textContent = i + 1 + ". " + s;
+          return d;
+        }),
+      );
+      status(
+        "蓝线为到所选地点的路线，可随时点击我的位置查看自己与路线的关系。",
+      );
+    } catch (e) {
+      if (routeRequest !== controller) return;
+      $("navstatus").textContent = "暂时无法获取道路";
+      $("directions").textContent =
+        "请检查网络，或使用地点下方的 Google Maps 查看导航。";
+      status("导航服务暂时不可用，可打开 Google Maps。");
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  $("overview").onclick = overview;
+  $("fullroute").onclick = toggleRoad;
+  $("location").onclick = locate;
+  $("reset").onclick = () => {
+    if (confirm("清除所有到访记录？")) {
+      visited.clear();
+      save();
+      select(selected);
+    }
+  };
+  $("stopnav").onclick = () => {
+    if (routeRequest) {
+      routeRequest.abort();
+      routeRequest = null;
+    }
+    if (navLine) {
+      map.removeLayer(navLine);
+      navLine = null;
+    }
+    $("navbox").hidden = true;
+    if (fullLine && showRoad) routeNotice(fullLine.routeDistance);
+    else status("虚线连接原书停靠点，点击地点可规划实际道路。");
+  };
+  init();
+  return () => {
+    routeRequest?.abort();
+    routeRequest = null;
+    if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+    map?.remove();
+  };
+}
