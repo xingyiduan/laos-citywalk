@@ -356,3 +356,42 @@ button,
     font-size: 9px !important;
   }
 }
+#nav {
+  margin-left: auto;
+}
+#configure {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+dialog {
+  max-width: min(92vw, 440px);
+  border: 0;
+  border-radius: 18px;
+  padding: 22px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #11282280;
+}
+dialog p,
+output {
+  font-size: 14px;
+  color: #486559;
+  margin: 12px 0;
+}
+dialog input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid #abd0ba;
+  border-radius: 8px;
+}
+.gm-style button.pin {
+  border-radius: 50%;
+  color: white;
+}
+#notice {
+  bottom: 28px;
+  max-width: 75%;
+}

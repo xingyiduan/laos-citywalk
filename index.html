@@ -14,7 +14,32 @@
     <header>
       <a href="#" class="brand">Citywalk<span>·</span></a>
       <nav id="nav"></nav>
+      <button id="configure">地图设置</button>
     </header>
+    <dialog id="settings">
+      <form>
+        <h2>Google Maps</h2>
+        <output></output>
+        <p>
+          使用仅限本网站和 Maps JavaScript API
+          的浏览器密钥。设置保存在此浏览器，加载地图时发送给 Google。
+        </p>
+        <label
+          >API Key<input
+            required
+            type="password"
+            autocomplete="off"
+            pattern="[A-Za-z0-9_-]{20,}"
+        /></label>
+        <div class="actions">
+          <button class="primary">保存并启用</button
+          ><button formnovalidate id="clearKey">清除本机密钥</button
+          ><button type="button" onclick="this.closest('dialog').close()">
+            取消
+          </button>
+        </div>
+      </form>
+    </dialog>
     <main id="page"></main>
     <template id="trip">
       <section class="maparea">
@@ -41,7 +66,12 @@
         </div>
         <div id="list"></div>
         <footer>
-          定位后可查看直线距离。点击规划会将起终点发送至
+          路线 ©
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ·
+          <a href="https://routing.openstreetmap.de/about.html">OSRM/FOSSGIS</a>
+          ·
+          <a href="https://www.openstreetmap.org/fixthemap">修正地图</a
+          >。定位后可查看直线距离。点击规划会将起终点发送至
           OSRM。路线按公开路网计算，开放时间及入口以现场为准。
         </footer>
       </section></template
@@ -49,6 +79,7 @@
     <script src="leaflet.js"></script>
     <script src="data.js"></script>
     <script src="roads.js"></script>
+    <script src="google.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
