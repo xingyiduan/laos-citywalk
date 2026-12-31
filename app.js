@@ -1,11 +1,25 @@
 const page = document.getElementById("page");
-const cityPhoto = { lp: "lp.jpg", v: "v.jpg" };
+const cityPhoto = {
+  lp: "lp.jpg",
+  v: "v.jpg",
+  bkk: "photos/30.jpg",
+  cnx: "photos/41.jpg",
+  sgn: "photos/53.jpg",
+  han: "photos/58.jpg",
+};
+const coverCredits = [30, 41, 53, 58]
+  .map((id) => {
+    const { photo, cn } = places[id];
+    return `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}">${cn} · ${photo.author}</a> · <a href="https://creativecommons.org/${photo.license}/">CC ${photo.license.split("/")[1].toUpperCase()} ${photo.license.split("/")[2]}</a><br>`;
+  })
+  .join("");
 const cityRoutes = (city) => routes.filter((r) => r.city === city);
-const category = (r) => (r.bike ? "<em>Lonely Planet 推荐</em> 骑行" : "步行");
+const category = (r) =>
+  `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : "Citywalk 精选"}`;
 const meta = (r) =>
   category(r) +
   "　" +
-  (roads[r.id][0] / 1000).toFixed(1) +
+  (roads[r.id + (r.fast ? "fast" : "")][0] / 1000).toFixed(1) +
   " km　·　" +
   r.time +
   "　·　" +
@@ -15,14 +29,30 @@ let dispose;
 function render() {
   dispose?.();
   dispose = null;
-  const [key, id] = location.hash.slice(1).split("/");
+  const [key, id, variant] = location.hash.slice(1).split("/");
   const city = Object.hasOwn(cities, key) ? key : null;
-  const route = cityRoutes(city).find((r) => r.id === id);
+  const original = cityRoutes(city).find((r) => r.id === id);
+  const country = countries.find((c) => c[2].includes(city));
+  const fast = original && shorter[id] && variant === "short";
+  const route = fast
+    ? {
+        ...original,
+        fast: true,
+        desc: original.fastDesc,
+        stops: shorter[id].map((n, i) => ({
+          ...original.stops[n],
+          originalId: n + 1,
+          id: i + 1,
+        })),
+      }
+    : original;
   document.getElementById("nav").innerHTML =
-    '<a href="#">老挝</a>' +
-    (city ? '　/　<a href="#' + city + '">' + cities[city][0] + "</a>" : "");
+    '<a href="#">东南亚</a>' +
+    (city
+      ? ` / <a href="#country-${country[1]}">${country[0]}</a> / <a href="#${city}">${cities[city][0]}</a>`
+      : "");
   document.title =
-    (route?.name || cities[city]?.[0] || "老挝城市漫游") + " · Citywalk";
+    (route?.name || cities[city]?.[0] || "东南亚城市漫游") + " · Citywalk";
   page.className = route ? "trip" : "browse";
   window.scrollTo(0, 0);
   if (route) {
@@ -34,25 +64,40 @@ function render() {
   }
   if (!city) {
     page.innerHTML =
-      '<h1>想去哪里走走？</h1><h2>老挝 <small>Laos</small></h2><div class="grid">' +
-      Object.entries(cities)
-        .map(
-          ([k, [name, en]]) =>
-            '<a class="city" href="#' +
-            k +
-            '"><img alt="" src="' +
-            cityPhoto[k] +
-            '"><div><small>' +
-            en +
-            "</small><h2>" +
-            name +
-            "</h2></div><b>" +
-            cityRoutes(k).length +
-            " 条路线</b></a>",
-        )
+      '<h1>想去哪里走走？</h1><div class="country-links">' +
+      countries
+        .map(([cn, en]) => `<a href="#country-${en}">${cn}</a>`)
         .join("") +
       "</div>" +
-      '<footer><details><summary>照片与地图来源</summary><a href="https://commons.wikimedia.org/wiki/File:Luang_Prabang_banner_Bank_of_Mekong_river.jpg">琅勃拉邦 · Axel / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a><br><a href="https://commons.wikimedia.org/wiki/File:Vientiane_(Laos)_banner_Pha_That_Luang.jpg">万象 · Benh LIEU SONG / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a><br>路线数据 © OpenStreetMap contributors · OSRM / FOSSGIS</details></footer>';
+      countries
+        .map(
+          ([cn, en, keys]) =>
+            `<h2 id="country-${en}">${cn} <small>${en}</small></h2><div class="grid">` +
+            keys
+              .map((k) => [k, cities[k]])
+              .map(
+                ([k, [name, en]]) =>
+                  '<a class="city" href="#' +
+                  k +
+                  '"><img alt="" src="' +
+                  cityPhoto[k] +
+                  '"><div><small>' +
+                  en +
+                  "</small><h2>" +
+                  name +
+                  "</h2></div><b>" +
+                  cityRoutes(k).length +
+                  " 条路线</b></a>",
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("") +
+      "<footer><details><summary>照片与地图来源</summary>" +
+      coverCredits +
+      '<a href="https://commons.wikimedia.org/wiki/File:Luang_Prabang_banner_Bank_of_Mekong_river.jpg">琅勃拉邦 · Axel / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a><br><a href="https://commons.wikimedia.org/wiki/File:Vientiane_(Laos)_banner_Pha_That_Luang.jpg">万象 · Benh LIEU SONG / Jjtkk</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a><br>路线数据 © OpenStreetMap contributors · OSRM / FOSSGIS</details></footer>';
+    if (countries.some((c) => key === "country-" + c[1]))
+      document.getElementById(key).scrollIntoView();
     return;
   }
   page.innerHTML =
@@ -72,6 +117,7 @@ function render() {
           r.id +
           '"><small>' +
           meta(r) +
+          (shorter[r.id] ? " · 可切换短线" : "") +
           "</small><h2>" +
           r.name +
           "</h2><p>" +
@@ -82,33 +128,65 @@ function render() {
           r.stops.at(-1).cn +
           "</strong></a>",
       )
-      .join("");
+      .join("") +
+    '<footer><a href="#">返回目的地 · 查看照片与地图来源</a></footer>';
 }
 window.addEventListener("hashchange", render);
 render();
 function openRoute(route) {
   const points = route.stops;
+  const roadKey = route.id + (route.fast ? "fast" : "");
+  const original = routes.find((r) => r.id === route.id);
+  const source = sources[route.id];
+  function variants() {
+    if (!source) return "";
+    const choices = [false, true].map((fast) => {
+      const length = roads[route.id + (fast ? "fast" : "")][0];
+      const first = original.stops[fast ? shorter[route.id][0] : 0];
+      return `<a href="#${route.city}/${route.id}${fast ? "/short" : ""}" ${fast === !!route.fast ? 'aria-current="true"' : ""}>
+        <b>${fast ? "少绕路" : route.id === "mekong" ? "LP 原书顺序" : "LP 选段顺序"} · ${(length / 1000).toFixed(1)} km</b>
+        <span>从${first.cn}出发</span></a>`;
+    });
+    const saved =
+      Math.round((roads[route.id][0] - roads[route.id + "fast"][0]) / 10) * 10;
+    return `<div class="variants">${choices.join("")}</div>
+      <small>两版均含 ${points.length} 站 · 短线缩短约 ${saved} 米，由 Citywalk 调整顺序</small>
+      <div class="route-credit">${source[2] ? `来源 · <a href="${source[2]}" target="_blank" rel="noopener">${source[1]} ↗</a>` : source[1]}</div>`;
+  }
   const mode = route.bike ? "骑行" : "步行";
-  const storageKey = route.bike ? "vientiane-visited" : "visited-" + route.id;
+  const storageKey =
+    route.id === "mekong" ? "vientiane-visited" : "visited-" + route.id;
   document.getElementById("intro").innerHTML =
     "<small>" +
     meta(route) +
     "</small><h1>" +
     route.name +
-    "</h1><p>" +
-    route.desc.split("\n\n")[0] + "</p>" +
-    '<details><summary>沿途怎么逛</summary><p>' +
-    route.desc.split("\n\n").slice(1).join("</p><p>") + "</p></details>" +
-    (route.bike ? `<details><summary>为什么比原书的 5 公里长？</summary>
+    "</h1>" +
+    variants() +
+    "<p>" +
+    route.desc.split("\n\n")[0] +
+    "</p>" +
+    (route.fast
+      ? ""
+      : "<details><summary>沿途怎么逛</summary><p>" +
+        route.desc.split("\n\n").slice(1).join("</p><p>") +
+        "</p></details>") +
+    (route.id === "mekong" && !route.fast
+      ? `<details><summary>为什么比原书的 5 公里长？</summary>
     <p>书页画的是游览示意图，最后还车步行。这里保留 21 站的顺序，由 OSRM 按 OpenStreetMap 的自行车路网串起所有点，连最后一段也按骑行计算。Google Maps 负责显示地图。</p>
-    <p>第 11 站凯旋门需要折返，第 21 站酒吧的公开地址又比书图更靠西，最后一段约 1.4 公里。只想看河景，可在第 20 站还车后就近步行到河边。点地图上的「停靠顺序」可对照各站位置，虚线不代表可通行道路。</p></details>` : "");
+    <p>第 11 站凯旋门需要折返，第 21 站酒吧的公开地址又比书图更靠西，最后一段约 1.4 公里。只想看河景，可在第 20 站还车后就近步行到河边。点地图上的「停靠顺序」可对照各站位置，虚线不代表可通行道路。</p></details>`
+      : "");
   const viewer = document.createElement("dialog");
   viewer.className = "viewer";
   viewer.setAttribute("aria-label", "实景照片与署名");
   page.append(viewer);
   function showPhoto(photo) {
-    const license = photo.license.startsWith("publicdomain") ? "CC0 1.0" :
-      "CC " + photo.license.split("/")[1].toUpperCase() + " " + photo.license.split("/")[2];
+    const license = photo.license.startsWith("publicdomain")
+      ? "CC0 1.0"
+      : "CC " +
+        photo.license.split("/")[1].toUpperCase() +
+        " " +
+        photo.license.split("/")[2];
     viewer.innerHTML = `<form method="dialog"><button>关闭</button></form>
       <img src="photos/${photo.id}.jpg" alt="${photo.caption}">
       <strong>${photo.caption}</strong><br>
@@ -132,11 +210,21 @@ function openRoute(route) {
     following = false;
   let visited = new Set();
   try {
-    visited = new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"));
+    const savedIds = new Set(
+      JSON.parse(localStorage.getItem(storageKey) || "[]"),
+    );
+    visited = new Set(
+      points.filter((p) => savedIds.has(p.originalId || p.id)).map((p) => p.id),
+    );
   } catch {}
   const save = () => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify([...visited]));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(
+          [...visited].map((id) => points[id - 1].originalId || id),
+        ),
+      );
     } catch {}
   };
   const markers = [];
@@ -162,12 +250,16 @@ function openRoute(route) {
           </article>`,
       )
       .join("");
-    $("list").querySelectorAll(".poi").forEach(
-      (b) => (b.onclick = () => select(Number(b.dataset.index), true)),
-    );
-    $("list").querySelectorAll(".photo").forEach(
-      (b) => (b.onclick = () => showPhoto(points[b.dataset.index].photo)),
-    );
+    $("list")
+      .querySelectorAll(".poi")
+      .forEach(
+        (b) => (b.onclick = () => select(Number(b.dataset.index), true)),
+      );
+    $("list")
+      .querySelectorAll(".photo")
+      .forEach(
+        (b) => (b.onclick = () => showPhoto(points[b.dataset.index].photo)),
+      );
   }
   function pin(p, i) {
     return L.divIcon({
@@ -211,8 +303,11 @@ function openRoute(route) {
   }
   function updateDistance() {
     if (!current || !$("distance")) return;
-    const metres = Math.round(L.latLng(current).distanceTo(coords(points[selected])));
-    $("distance").textContent = "距我直线 " +
+    const metres = Math.round(
+      L.latLng(current).distanceTo(coords(points[selected])),
+    );
+    $("distance").textContent =
+      "距我直线 " +
       (metres >= 1000 ? (metres / 1000).toFixed(1) + " km" : metres + " m");
   }
   function renderActions() {
@@ -222,7 +317,9 @@ function openRoute(route) {
       p.uncertain ? p.en + " Vientiane Laos" : p.lat + "," + p.lng,
     );
     const row = $("list").children[selected];
-    row.querySelector(".names").insertAdjacentHTML("beforeend", '<small id="distance"></small>');
+    row
+      .querySelector(".names")
+      .insertAdjacentHTML("beforeend", '<small id="distance"></small>');
     updateDistance();
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -239,7 +336,9 @@ function openRoute(route) {
       "&destination=" +
       q +
       '" target="_blank" rel="noopener">Google Maps</a>' +
-      '<a class="source" href="' + p.source + '" target="_blank" rel="noopener">资料</a>';
+      '<a class="source" href="' +
+      p.source +
+      '" target="_blank" rel="noopener">资料</a>';
     $("navigate").onclick = () => navigate(p);
     $("arrived").onclick = () => {
       if (visited.has(p.id)) visited.delete(p.id);
@@ -278,9 +377,9 @@ function openRoute(route) {
           () => (following = false),
         );
         googleMap.update(selected, visited);
-        googleMap.road(roads[route.id][1], false);
+        googleMap.road(roads[roadKey][1], false);
         overview();
-        routeNotice(roads[route.id][0]);
+        routeNotice(roads[roadKey][0]);
         return;
       } catch {
         if (disposed) return;
@@ -351,7 +450,7 @@ function openRoute(route) {
     following = false;
     if (googleMap) {
       googleMap.fit(
-        points.map(coords).concat(showRoad ? roads[route.id][1] : []),
+        points.map(coords).concat(showRoad ? roads[roadKey][1] : []),
       );
       return;
     }
@@ -371,11 +470,15 @@ function openRoute(route) {
         "约 " +
         (distance / 1000).toFixed(1) +
         " km" +
-        (route.bike ? " · 原书 5 km，含绕行" : ""),
+        (route.fast
+          ? " · 少绕路"
+          : route.id === "mekong"
+            ? " · 原书 5 km"
+            : ""),
     );
   }
   function fullRoute() {
-    const [distance, path] = roads[route.id];
+    const [distance, path] = roads[roadKey];
     fullLine = L.polyline(path, { color: "#146b52", weight: 5 }).addTo(map);
     fullLine.routeDistance = distance;
     map.removeLayer(overviewLine);
@@ -386,11 +489,11 @@ function openRoute(route) {
     if (googleMap) {
       showRoad = !showRoad;
       googleMap.road(
-        showRoad ? roads[route.id][1] : points.map(coords),
+        showRoad ? roads[roadKey][1] : points.map(coords),
         !showRoad,
       );
       $("fullroute").textContent = showRoad ? "停靠顺序" : "全程道路";
-      if (showRoad) routeNotice(roads[route.id][0]);
+      if (showRoad) routeNotice(roads[roadKey][0]);
       else status("虚线表示停靠顺序");
       overview();
       return;
@@ -626,8 +729,8 @@ function openRoute(route) {
       navLine = null;
     }
     $("navbox").hidden = true;
-    if (showRoad) routeNotice(roads[route.id][0]);
-    else status("虚线连接原书停靠点，点击地点可规划实际道路。");
+    if (showRoad) routeNotice(roads[roadKey][0]);
+    else status("虚线连接各停靠点，点击地点可规划实际道路。");
   };
   init();
   return () => {
