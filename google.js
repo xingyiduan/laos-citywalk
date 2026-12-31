@@ -179,3 +179,107 @@ function googleView(g, element, points, onSelect, onDrag) {
     },
   };
 }
+
+// Keep each Compute Routes request within ten intermediate stops.
+// Shape and directions live only while their Google map is displayed.
+let retryGoogleAfter = 0;
+async function googleRoad(coordinates, bike, navigation, signal) {
+  if (Date.now() < retryGoogleAfter) throw Error("暂不可用");
+  const stops = coordinates
+    .filter(
+      ([lat, lng], i) =>
+        !i || lat !== coordinates[i - 1][0] || lng !== coordinates[i - 1][1],
+    )
+    .map(([lat, lng]) => ({ lat, lng }));
+  if (stops.length < 2) throw Error("起终点相同");
+  const pending = new AbortController();
+  let timer;
+  async function plan() {
+    const { Route } = await window.google.maps.importLibrary("routes");
+    const result = {
+      path: [],
+      distance: 0,
+      seconds: 0,
+      legs: [],
+      warnings: [],
+      instructions: [],
+    };
+    for (let i = 0; i < stops.length - 1; i += 11) {
+      if (signal.aborted || pending.signal.aborted) throw Error("已取消");
+      const part = stops.slice(i, i + 12);
+      const response = await Route.computeRoutes({
+        origin: part[0],
+        destination: part.at(-1),
+        intermediates: part.slice(1, -1).map((location) => ({ location })),
+        travelMode: bike ? "BICYCLING" : "WALKING",
+        fields: [
+          "path",
+          "distanceMeters",
+          "durationMillis",
+          "warnings",
+          "legs",
+        ],
+      });
+      const r = response.routes?.[0];
+      if (
+        !r?.path?.length ||
+        !Number.isFinite(r.distanceMeters) ||
+        r.legs?.length !== part.length - 1
+      )
+        throw Error("无可用路线");
+      const path = r.path.map((p) => [
+        typeof p.lat === "function" ? p.lat() : p.lat,
+        typeof p.lng === "function" ? p.lng() : p.lng,
+      ]);
+      if (path.length < 2 || path.some((pair) => !pair.every(Number.isFinite)))
+        throw Error("无可用路线");
+      result.path.push(...path);
+      result.distance += r.distanceMeters;
+      result.seconds += (r.durationMillis || 0) / 1000;
+      result.warnings.push(...(r.warnings || []));
+      for (const leg of r.legs) {
+        result.legs.push(leg.distanceMeters);
+        if (navigation)
+          for (const step of leg.steps || []) {
+            if (step.instructions)
+              result.instructions.push(
+                step.instructions +
+                  (step.distanceMeters
+                    ? " · " + Math.round(step.distanceMeters) + " 米"
+                    : ""),
+              );
+          }
+      }
+    }
+    if (navigation && (!result.instructions.length || !result.seconds))
+      throw Error("无导航步骤");
+    return result;
+  }
+  try {
+    return await Promise.race([
+      plan(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error("请求超时")), 10000);
+      }),
+    ]);
+  } catch (error) {
+    const msg = [error?.code, error?.message, error?.name].join(" ");
+    const type = /RESOURCE_EXHAUSTED|OVER_QUERY_LIMIT|quota|429/i.test(msg)
+      ? "配额受限"
+      : /REQUEST_DENIED|PERMISSION_DENIED|API_KEY|not authorized|403|not enabled|SERVICE_DISABLED/i.test(
+            msg,
+          )
+        ? "未获授权"
+        : /请求超时/.test(msg)
+          ? "请求超时"
+          : /无可用路线|ZERO_RESULTS|NOT_FOUND/.test(msg)
+            ? "无可用路线"
+            : "请求失败";
+    if (type === "未获授权" || type === "配额受限")
+      retryGoogleAfter = Date.now() + 60000;
+    throw Error(type);
+  } finally {
+    pending.abort();
+    clearTimeout(timer);
+  }
+}

@@ -29,6 +29,7 @@
       </section>
       <section class="panel">
         <div id="intro"></div>
+        <small id="routingInfo" role="status"></small>
         <div id="navbox" hidden>
           <b id="navstatus"></b>
           <div id="directions"></div>
@@ -40,13 +41,14 @@
         </div>
         <div id="list"></div>
         <footer>
-          路线 ©
+          备用路线 ©
           <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ·
           <a href="https://routing.openstreetmap.de/about.html">OSRM/FOSSGIS</a>
           ·
           <a href="https://www.openstreetmap.org/fixthemap">修正地图</a
-          >。定位后可查看直线距离。点击规划会将起终点发送至
-          OSRM。路线按公开路网计算，开放时间及入口以现场为准。
+          >。定位后可查看直线距离。点击规划会将当前位置和目标地点发送给 Google
+          Routes，不可用时由 OSRM
+          规划。步行与骑行路线可能缺少人行道或自行车道信息，请以现场通行标识为准。
         </footer>
       </section></template
     >

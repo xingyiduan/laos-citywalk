@@ -16,10 +16,11 @@ const coverCredits = [30, 41, 53, 58]
 const cityRoutes = (city) => routes.filter((r) => r.city === city);
 const category = (r) =>
   `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : "Citywalk 精选"}`;
-const meta = (r) =>
+const meta = (r, distance) =>
   category(r) +
   "　" +
-  (roads[r.id + (r.fast ? "fast" : "")][0] / 1000).toFixed(1) +
+  (distance == null ? "约 " : "") +
+  ((distance ?? roads[r.id + (r.fast ? "fast" : "")][0]) / 1000).toFixed(1) +
   " km　·　" +
   r.time +
   "　·　" +
@@ -149,7 +150,7 @@ function openRoute(route) {
       const length = roads[route.id + (fast ? "fast" : "")][0];
       const first = original.stops[fast ? shorter[route.id][0] : 0];
       return `<a href="#${route.city}/${route.id}${fast ? "/short" : ""}" ${fast === !!route.fast ? 'aria-current="true"' : ""}>
-        <b>${fast ? "少绕路" : route.oldTown || route.id === "mekong" ? "LP 原书顺序" : "LP 选段顺序"} · ${(length / 1000).toFixed(1)} km</b>
+        <b>${fast ? "少绕路" : route.oldTown || route.id === "mekong" ? "LP 原书顺序" : "LP 选段顺序"} · 约 ${(length / 1000).toFixed(1)} km</b>
         <span>从${first.cn}出发</span></a>`;
     });
     const saved =
@@ -163,7 +164,7 @@ function openRoute(route) {
     return (
       endings +
       `<div class="variants">${choices.join("")}</div>
-      <small>两版均含 ${points.length} 站 · 短线缩短约 ${saved} 米，由 Citywalk 调整顺序</small>
+      <small>两版均含 ${points.length} 站 · 按 OSRM 估算短线少约 ${saved} 米，实际以地图为准</small>
       <div class="route-credit">${source[2] ? `来源 · <a href="${source[2]}" target="_blank" rel="noopener">${source[1]} ↗</a>` : source[1]}</div>`
     );
   }
@@ -190,8 +191,8 @@ function openRoute(route) {
         "</p></details>") +
     (route.id === "mekong" && !route.fast
       ? `<details><summary>为什么比原书的 5 公里长？</summary>
-    <p>书页画的是游览示意图，最后还车步行。这里保留 21 站的顺序，由 OSRM 按 OpenStreetMap 的自行车路网串起所有点，连最后一段也按骑行计算。Google Maps 负责显示地图。</p>
-    <p>第 11 站凯旋门需要折返，第 21 站酒吧的公开地址又比书图更靠西，最后一段约 1.4 公里。只想看河景，可在第 20 站还车后就近步行到河边。点地图上的「停靠顺序」可对照各站位置，虚线不代表可通行道路。</p></details>`
+    <p>书页画的是游览示意图，最后还车步行。这里保留 21 站的顺序，按自行车路网串起所有点，连最后一段也按骑行计算。</p>
+    <p>第 11 站凯旋门需要折返，第 21 站酒吧的公开地址又比书图更靠西，备用路线最后一段约 1.4 公里。只想看河景，可在第 20 站还车后就近步行到河边。点地图上的「停靠顺序」可对照各站位置，虚线不代表可通行道路。</p></details>`
       : "");
   const viewer = document.createElement("dialog");
   viewer.className = "viewer";
@@ -225,6 +226,58 @@ function openRoute(route) {
     overviewLine,
     showRoad = true,
     following = false;
+  const fullRequest = new AbortController();
+  let road = roads[roadKey],
+    provider = "OSRM",
+    googleNav = false;
+  let firstLegInfo = "",
+    routeWarnings = [],
+    navWarnings = [],
+    fallbackReason = "";
+  function routingInfo() {
+    const warnings = [...new Set([...routeWarnings, ...navWarnings])];
+    $("routingInfo").textContent = [firstLegInfo, fallbackReason, ...warnings]
+      .filter(Boolean)
+      .join(" ");
+  }
+  function setRoad(result, reason = "") {
+    road = result ? [result.distance, result.path] : roads[roadKey];
+    provider = result ? "Google Routes" : "OSRM";
+    fallbackReason = reason;
+    routeWarnings = result?.warnings || [];
+    $("intro").querySelector("small").innerHTML = meta(route, road[0]);
+    if (route.id === "atelier") {
+      const firstLeg = result?.legs[0] ?? 563;
+      firstLegInfo =
+        "Le Trio → Her Works · " +
+        provider +
+        " 约 " +
+        Math.round(firstLeg) +
+        " 米。";
+    }
+    routingInfo();
+  }
+  async function loadRoad() {
+    let result,
+      reason = "";
+    try {
+      result = await googleRoad(
+        points.map(coords),
+        route.bike,
+        false,
+        fullRequest.signal,
+      );
+    } catch (error) {
+      reason = "Google Routes " + error.message + "，使用 OSRM 备用路线。";
+    }
+    if (disposed || !googleMap || fullRequest.signal.aborted) return;
+    setRoad(result, reason);
+    if (showRoad) googleMap.road(road[1], false);
+    if (!routeRequest && !following && !activePath && showRoad && !current) {
+      if (!expanded) overview();
+      routeNotice(road[0]);
+    }
+  }
   let visited = new Set();
   const progressId = (p) => p.book || p.originalId || p.id;
   let otherBranch = [];
@@ -414,9 +467,10 @@ function openRoute(route) {
           () => (following = false),
         );
         googleMap.update(selected, visited);
-        googleMap.road(roads[roadKey][1], false);
+        googleMap.road(road[1], false);
         overview();
-        routeNotice(roads[roadKey][0]);
+        status("正在用 Google Routes 规划全程…");
+        loadRoad();
         return;
       } catch {
         if (disposed) return;
@@ -427,6 +481,9 @@ function openRoute(route) {
   }
   function fallback() {
     if (disposed || map) return;
+    fullRequest.abort();
+    if (googleNav) $("stopnav").click();
+    setRoad(null);
     authFailure = null;
     if (googleMap) {
       googleMap.remove();
@@ -486,9 +543,7 @@ function openRoute(route) {
     if (!map && !googleMap) return;
     following = false;
     if (googleMap) {
-      googleMap.fit(
-        points.map(coords).concat(showRoad ? roads[roadKey][1] : []),
-      );
+      googleMap.fit(points.map(coords).concat(showRoad ? road[1] : []));
       return;
     }
     const bounds = L.latLngBounds(points.map(coords));
@@ -502,7 +557,8 @@ function openRoute(route) {
   }
   function routeNotice(distance) {
     status(
-      "沿道路" +
+      provider +
+        " · " +
         mode +
         "约 " +
         (distance / 1000).toFixed(1) +
@@ -525,12 +581,9 @@ function openRoute(route) {
     if (!map && !googleMap) return;
     if (googleMap) {
       showRoad = !showRoad;
-      googleMap.road(
-        showRoad ? roads[roadKey][1] : points.map(coords),
-        !showRoad,
-      );
+      googleMap.road(showRoad ? road[1] : points.map(coords), !showRoad);
       $("fullroute").textContent = showRoad ? "停靠顺序" : "全程道路";
-      if (showRoad) routeNotice(roads[roadKey][0]);
+      if (showRoad) routeNotice(road[0]);
       else status("虚线表示停靠顺序");
       overview();
       return;
@@ -687,7 +740,7 @@ function openRoute(route) {
       status("请先取得当前位置，再点击规划" + mode + "路线。");
       return;
     }
-    if (routeRequest) routeRequest.abort();
+    if (routeRequest) $("stopnav").click();
     const controller = new AbortController();
     routeRequest = controller;
     $("navbox").hidden = false;
@@ -713,27 +766,54 @@ function openRoute(route) {
       "," +
       p.lat +
       "?overview=full&geometries=geojson&steps=true&generate_hints=false";
-    const timeout = setTimeout(() => controller.abort(), 20000);
+    let timeout;
     try {
-      const res = await fetch(address, { signal: controller.signal });
-      if (!res.ok) throw Error("route");
-      const data = await res.json();
-      const route = data.routes[0];
-      if (!route.geometry) throw Error("route");
-      if (routeRequest !== controller) return;
-      activePath = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      let plan;
+      if (googleMap) {
+        try {
+          plan = await googleRoad(
+            [current, coords(p)],
+            route.bike,
+            true,
+            controller.signal,
+          );
+        } catch {
+          plan = null;
+        }
+      }
+      if (disposed || routeRequest !== controller) return;
+      googleNav = !!(plan && googleMap);
+      if (!googleNav) {
+        $("navstatus").textContent = "正在用 OSRM 规划备用路线…";
+        timeout = setTimeout(() => controller.abort(), 20000);
+        const res = await fetch(address, { signal: controller.signal });
+        if (!res.ok) throw Error("route");
+        const data = await res.json(),
+          osrm = data.routes?.[0];
+        if (!osrm?.geometry || disposed || routeRequest !== controller)
+          throw Error("route");
+        plan = {
+          path: osrm.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+          distance: osrm.distance,
+          seconds: osrm.duration,
+          instructions: osrm.legs.flatMap((leg) => leg.steps.map(instruction)),
+          warnings: [],
+        };
+      }
+      activePath = plan.path;
+      navWarnings = plan.warnings;
+      routingInfo();
       drawNavigation(activePath);
       $("navstatus").textContent =
-        "去 " +
+        (googleNav ? "Google Routes" : "OSRM 备用") +
+        " · 去 " +
         p.cn +
         " · " +
-        (route.distance / 1000).toFixed(2) +
+        (plan.distance / 1000).toFixed(2) +
         " km · 约 " +
-        Math.max(1, Math.round(route.duration / 60)) +
+        Math.max(1, Math.round(plan.seconds / 60)) +
         " 分钟";
-      const directionList = route.legs.flatMap((leg) =>
-        leg.steps.map(instruction),
-      );
+      const directionList = plan.instructions;
       $("directions").replaceChildren(
         ...directionList.map((s, i) => {
           const d = document.createElement("div");
@@ -766,6 +846,9 @@ function openRoute(route) {
     }
   };
   $("stopnav").onclick = () => {
+    googleNav = false;
+    navWarnings = [];
+    routingInfo();
     if (routeRequest) {
       routeRequest.abort();
       routeRequest = null;
@@ -777,11 +860,12 @@ function openRoute(route) {
       navLine = null;
     }
     $("navbox").hidden = true;
-    if (showRoad) routeNotice(roads[roadKey][0]);
+    if (showRoad) routeNotice(road[0]);
     else status("虚线连接各停靠点，点击地点可规划实际道路。");
   };
   init();
   return () => {
+    fullRequest.abort();
     routeRequest?.abort();
     routeRequest = null;
     if (watch !== undefined) navigator.geolocation.clearWatch(watch);
