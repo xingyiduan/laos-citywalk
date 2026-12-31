@@ -57,6 +57,7 @@ function render() {
       : "");
   document.title =
     (route?.name || cities[city]?.[0] || "东南亚城市漫游") + " · Citywalk";
+  usage.view(city ? "#" + city + (route ? "/" + route.id + (fast ? "/short" : "") : "") : "", document.title, cities[city]?.[0], route?.name);
   page.className = route ? "trip" : "browse";
   window.scrollTo(0, 0);
   if (route) {
@@ -356,6 +357,7 @@ function openRoute(route) {
   }
   let expanded = false;
   function select(i, fromList = false) {
+    if (fromList) usage.event("poi_open", { poi_name: points[i].cn, stop_number: i + 1 });
     if (selected !== i) $("stopnav").click();
     selected = i;
     renderList();
@@ -429,10 +431,10 @@ function openRoute(route) {
       shop.textContent = "查看门店";
       actions.append(shop);
     }
-    $("navigate").onclick = () => navigate(p);
+    $("navigate").onclick = () => { usage.event("navigation_request", { poi_name: p.cn }); navigate(p); };
     $("arrived").onclick = () => {
       if (visited.has(p.id)) visited.delete(p.id);
-      else visited.add(p.id);
+      else { visited.add(p.id); usage.event("poi_visit_marked", { poi_name: p.cn }); }
       save();
       select(selected);
     };
@@ -532,7 +534,7 @@ function openRoute(route) {
       showRoad = true;
       toggleRoad();
     } else overview();
-    if (selected) select(selected, true);
+    if (selected) select(selected);
     if (lastFix) updatePosition(lastFix);
     if (activePath) drawNavigation(activePath);
     if (googleUnavailable)
