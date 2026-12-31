@@ -31,7 +31,10 @@ function render() {
   dispose = null;
   const [key, id, variant] = location.hash.slice(1).split("/");
   const city = Object.hasOwn(cities, key) ? key : null;
-  const original = cityRoutes(city).find((r) => r.id === id);
+  const original =
+    city === "lp" && id === "lpwalkbank"
+      ? oldTownRoute(true)
+      : cityRoutes(city).find((r) => r.id === id);
   const country = countries.find((c) => c[2].includes(city));
   const fast = original && shorter[id] && variant === "short";
   const route = fast
@@ -125,7 +128,7 @@ function render() {
           "。</p><strong>" +
           r.stops[0].cn +
           "　至　" +
-          r.stops.at(-1).cn +
+          (r.oldTown ? "Dyen Sabai 或 Utopia 旧址" : r.stops.at(-1).cn) +
           "</strong></a>",
       )
       .join("") +
@@ -136,7 +139,9 @@ render();
 function openRoute(route) {
   const points = route.stops;
   const roadKey = route.id + (route.fast ? "fast" : "");
-  const original = routes.find((r) => r.id === route.id);
+  const original = route.oldTown
+    ? oldTownRoute(route.bank)
+    : routes.find((r) => r.id === route.id);
   const source = sources[route.id];
   function variants() {
     if (!source) return "";
@@ -144,18 +149,30 @@ function openRoute(route) {
       const length = roads[route.id + (fast ? "fast" : "")][0];
       const first = original.stops[fast ? shorter[route.id][0] : 0];
       return `<a href="#${route.city}/${route.id}${fast ? "/short" : ""}" ${fast === !!route.fast ? 'aria-current="true"' : ""}>
-        <b>${fast ? "少绕路" : route.id === "mekong" ? "LP 原书顺序" : "LP 选段顺序"} · ${(length / 1000).toFixed(1)} km</b>
+        <b>${fast ? "少绕路" : route.oldTown || route.id === "mekong" ? "LP 原书顺序" : "LP 选段顺序"} · ${(length / 1000).toFixed(1)} km</b>
         <span>从${first.cn}出发</span></a>`;
     });
     const saved =
       Math.round((roads[route.id][0] - roads[route.id + "fast"][0]) / 10) * 10;
-    return `<div class="variants">${choices.join("")}</div>
+    const endings = route.oldTown
+      ? `<div class="ends" aria-label="选择终点">
+      <a href="#lp/lpwalk${route.fast ? "/short" : ""}" ${!route.bank ? 'aria-current="true"' : ""}>过河 · Dyen Sabai</a>
+      <a href="#lp/lpwalkbank${route.fast ? "/short" : ""}" ${route.bank ? 'aria-current="true"' : ""}>不过河 · Utopia 旧址</a>
+      </div><small>${route.bank ? "原书第 12、13 站 · Utopia 已停业，可在 Lao Lao Garden 结束。" : "原书第 11 站 · 按季节性竹桥可通行计算，过河前请现场确认。"}</small>`
+      : "";
+    return (
+      endings +
+      `<div class="variants">${choices.join("")}</div>
       <small>两版均含 ${points.length} 站 · 短线缩短约 ${saved} 米，由 Citywalk 调整顺序</small>
-      <div class="route-credit">${source[2] ? `来源 · <a href="${source[2]}" target="_blank" rel="noopener">${source[1]} ↗</a>` : source[1]}</div>`;
+      <div class="route-credit">${source[2] ? `来源 · <a href="${source[2]}" target="_blank" rel="noopener">${source[1]} ↗</a>` : source[1]}</div>`
+    );
   }
   const mode = route.bike ? "骑行" : "步行";
-  const storageKey =
-    route.id === "mekong" ? "vientiane-visited" : "visited-" + route.id;
+  const storageKey = route.oldTown
+    ? "visited-lpwalk"
+    : route.id === "mekong"
+      ? "vientiane-visited"
+      : "visited-" + route.id;
   document.getElementById("intro").innerHTML =
     "<small>" +
     meta(route) +
@@ -209,12 +226,18 @@ function openRoute(route) {
     showRoad = true,
     following = false;
   let visited = new Set();
+  const progressId = (p) => p.book || p.originalId || p.id;
+  let otherBranch = [];
   try {
     const savedIds = new Set(
       JSON.parse(localStorage.getItem(storageKey) || "[]"),
     );
+    if (route.oldTown)
+      otherBranch = [...savedIds].filter(
+        (id) => !points.some((p) => progressId(p) === id),
+      );
     visited = new Set(
-      points.filter((p) => savedIds.has(p.originalId || p.id)).map((p) => p.id),
+      points.filter((p) => savedIds.has(progressId(p))).map((p) => p.id),
     );
   } catch {}
   const save = () => {
@@ -222,7 +245,9 @@ function openRoute(route) {
       localStorage.setItem(
         storageKey,
         JSON.stringify(
-          [...visited].map((id) => points[id - 1].originalId || id),
+          [...visited]
+            .map((id) => progressId(points[id - 1]))
+            .concat(otherBranch),
         ),
       );
     } catch {}
@@ -239,8 +264,8 @@ function openRoute(route) {
           `<article class="stop${selected === i ? " highlighted" : ""}">
             <button class="poi${selected === i ? " active" : ""}" data-index="${i}" ${selected === i ? 'aria-current="step"' : ""}>
               <span class="names"><span class="num ${visited.has(p.id) ? "done" : ""}">${visited.has(p.id) ? "✓" : p.id}</span>
-              <strong>${label(p)}</strong> ${p.uncertain ? '<span class="tag">待核对</span>' : ""}
-              <small>${p.en}</small></span>
+              <strong>${label(p)}</strong> ${p.book === 13 ? '<span class="tag">已停业</span>' : p.uncertain ? '<span class="tag">待核对</span>' : ""}
+              <small>${p.en}${p.book ? " · 原书 " + p.book : ""}</small></span>
               <span class="desc">${p.description}</span>
             </button>
             <button class="photo" data-index="${i}" aria-label="放大照片 · ${p.photo.caption}">
@@ -629,6 +654,16 @@ function openRoute(route) {
     map.fitBounds(navLine.getBounds(), { padding: [30, 50], maxZoom: 17 });
   }
   async function navigate(p) {
+    if (
+      p.book === 11 &&
+      !confirm("步行路线可能经过季节性竹桥。请先确认现场通行情况，继续规划？")
+    )
+      return;
+    if (
+      p.book === 13 &&
+      !confirm("Utopia 已停业，仍要规划到旧址附近的路线吗？")
+    )
+      return;
     if (!map && !googleMap) return;
     if (
       p.uncertain &&
@@ -712,6 +747,7 @@ function openRoute(route) {
   $("location").onclick = locate;
   $("reset").onclick = () => {
     if (confirm("清除所有到访记录？")) {
+      otherBranch = [];
       visited.clear();
       save();
       select(selected);

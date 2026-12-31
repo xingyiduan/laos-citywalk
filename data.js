@@ -1271,3 +1271,204 @@ const sources = {
 };
 routes.find((r) => r.id === "mekong").fastDesc =
   "保留全部 21 站，从面包店出发，先逛玉佛寺、西萨格寺与总统府，再去两个市场。沿澜沧大道骑到凯旋门，折回黑塔后再到南普喷泉。经过文化宫和博物馆旧址，从米赛寺向西依次逛海索寺、翁得寺和因拜寺。最后经过 Khambang 餐厅，沿河去 Spirit House。此版把餐厅放到倒数第二站，请按体力提前安排午餐和还车。";
+// Old Luang Prabang
+const oldTownPoints = [
+  {
+    cn: "早市",
+    en: "Morning Market",
+    lat: 19.8909,
+    lng: 102.133865,
+    description:
+      "沿王宫西南侧的小巷进市场，先看竹篮里还挂着水珠的香草和河鱼，再往熟食区找一份糯米饭。这里是居民买菜的地方，早起比赶夜市更能看到厨房里的一天从哪里开始。",
+    source: "https://www.openstreetmap.org/way/203194596",
+    photo: {
+      id: 801,
+      author: "Benh LIEU SONG",
+      caption: "琅勃拉邦早市",
+      file: "Luang_Prabang_Morning_Market.jpg",
+      license: "licenses/by-sa/3.0",
+    },
+  },
+  6,
+  {
+    cn: "宗西塔",
+    en: "That Chom Si",
+    lat: 19.89031,
+    lng: 102.137054,
+    description:
+      "普西山顶的金塔始建于 1804 年。沿台阶上到塔旁，先找出两条河，再顺着半岛的屋脊辨认王宫与香通寺。山上是礼佛场所，请沿石阶行走。",
+    source:
+      "https://tourismluangprabang.org/things-to-do/nature/phou-si-mountain/",
+    photo: {
+      id: 814,
+      author: "Christophe95",
+      caption: "普西山顶的宗西塔",
+      file: "That_Chom_Si_1.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  {
+    cn: "佛祖脚印",
+    en: "Buddha’s Footprint",
+    lat: 19.891907,
+    lng: 102.138768,
+    description:
+      "普西山东侧的小祠里有一处被当地人视为佛足印的大型凹痕。留意山路边的指示牌，从石阶支路靠近。山坡上也能看到卧佛和沿台阶起伏的长蛇形扶栏。",
+    source:
+      "https://tourismluangprabang.org/things-to-do/nature/phou-si-mountain/",
+    photo: {
+      id: 817,
+      author: "McKay Savage",
+      caption: "普西山沿途 · 阶梯扶栏",
+      file: "Laos_-_Luang_Prabang_31_-_dragon_banister_at_Wat_Chom_Si_(6582071483).jpg",
+      license: "licenses/by/2.0",
+    },
+  },
+  {
+    cn: "西普塔巴提帕拉寺",
+    en: "Wat Siphoutthabat Thippharam",
+    lat: 19.892646,
+    lng: 102.13911,
+    description:
+      "寺院靠近普西山东北面的山脚。沿寺院边缘走到能看清山墙的位置，比较正面装饰和侧面重叠的屋檐。这里连接登山石阶和老城街巷，地图上的佛足印另有标记。",
+    source: "https://mapcarta.com/W375751610",
+    photo: {
+      id: 816,
+      author: "Christophe95",
+      caption: "山脚寺院",
+      file: "Wat_Siphoutthabath_1.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  0,
+  {
+    cn: "香芒区",
+    en: "Ban Xieng Mouane",
+    lat: 19.893349,
+    lng: 102.137261,
+    description:
+      "从王宫附近的主街拐入小巷，棕榈树、木屋和寺院围墙交替出现。书里标的是一片街区，地图选香芒寺作路标。沿公共小径走到河边，别穿过居民的私人院落。",
+    source:
+      "https://www.openstreetmap.org/?mlat=19.893349&mlon=102.137261#map=18/19.893349/102.137261",
+    photo: {
+      id: 815,
+      author: "Tango7174",
+      caption: "香芒区 · 香芒寺",
+      file: "LuangPrabang_VatXiengMouane1_tango7174.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  {
+    cn: "湄公河畔",
+    en: "Th Khem Khong",
+    lat: 19.8955341,
+    lng: 102.1391867,
+    description:
+      "沿着河岸走一小段，留意屋檐下的木百叶窗、阳台和面向河面的咖啡座。背后是老城的窄巷，前面是湄公河航道。找一处树荫，看看河面上的长船。",
+    source:
+      "https://www.openstreetmap.org/?mlat=19.89553&mlon=102.13919#map=18/19.89553/102.13919",
+    photo: {
+      id: 812,
+      author: "Christophe95",
+      caption: "湄公河沿岸街景",
+      file: "Khem_Khong_Street_Luang_Prabang.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  4,
+  {
+    cn: "南康河岸",
+    en: "Nam Khan River",
+    lat: 19.89467,
+    lng: 102.14163,
+    description:
+      "绕到半岛另一面，南康河比湄公河窄得多，隔水能看清对岸的树与房屋。沿河寻找下到水边的台阶。竹桥是季节性的，准备过河时请先核对当天的通行情况。",
+    source: "https://dyensabairestaurant.wordpress.com/location-directions/",
+    photo: {
+      id: 807,
+      author: "Jakub Hałun",
+      caption: "南康河",
+      file: "20171111_Nam_Khan_river,_Laos_1413_DxO.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  {
+    cn: "Dyen Sabai 餐厅",
+    en: "Dyen Sabai",
+    lat: 19.892322,
+    lng: 102.141006,
+    description:
+      "原书的过河午餐终点。餐厅在南康河对岸，招牌体验是围坐一桌吃老挝式烤肉火锅。图上路线按竹桥可用计算，遇封桥请向餐厅确认是否有接驳船，或切换到不过河路线。",
+    source: "https://dyensabairestaurant.wordpress.com/location-directions/",
+    photo: {
+      id: 818,
+      author: "Jakub Hałun",
+      caption: "餐厅所在的南康河沿岸 · 河景",
+      file: "20171111_Nam_Khan_river,_Laos_1452_DxO.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+  {
+    cn: "Lao Lao Garden 餐厅",
+    en: "Lao Lao Garden",
+    lat: 19.889225,
+    lng: 102.13799,
+    description:
+      "原书把这家花园餐厅列为留在老城一侧的落脚点。想体验老挝式烤肉火锅，可以看看桌上烤盘中央的凸面和边缘的汤槽怎样同时烤肉煮菜。只想用餐的话，在这里结束即可。",
+    source: "https://wanderlog.com/place/details/41610",
+    photo: {
+      id: 809,
+      author: "reibai",
+      caption: "琅勃拉邦街头 · 晾晒糯米饼",
+      file: "Lao_rice_cakes.jpg",
+      license: "licenses/by/2.0",
+    },
+  },
+  {
+    cn: "Utopia 旧址",
+    en: "Utopia Bar & Restaurant",
+    lat: 19.888119,
+    lng: 102.140179,
+    description:
+      "原书里能坐在河边消磨午后的酒吧，如今已被多份公开资料标记为停业。保留旧址方便对照书页。走到附近的公共街巷就可以折返，请勿进入私人院落。",
+    source: "https://wanderlog.com/place/details/41666",
+    photo: {
+      id: 810,
+      author: "Basile Morin",
+      caption: "沿岸夜景 · 非原店照片",
+      file: "Illuminated_buildings_on_Nam_Khan_river_bank_with_cloudy_sky_at_sunset_in_Luang_Prabang_Laos.jpg",
+      license: "licenses/by-sa/4.0",
+    },
+  },
+].map((value, index) => ({
+  ...(typeof value === "number" ? luang[value] : value),
+  book: index + 1,
+}));
+const oldTownIntro =
+  "从清晨的菜市登上普西山，再沿湄公河走到香通寺，绕回南康河畔选一处午餐地。\n\n早市吃过早餐，去传统艺术与民族学中心看织物，再从南侧登普西山，到宗西塔下辨认两条河。沿东侧石阶寻找佛足印和山脚寺院，回到主街参观王宫。若出发得早，先核对两馆当天开放时段。\n\n穿过香芒区的小巷，一路沿湄公河走到香通寺。看过玻璃镶嵌的生命之树，沿 Sakkaline 路折回南康河。原书第 10 站之后有两条支线，选一条走即可。";
+function oldTownRoute(bank) {
+  const ids = bank
+    ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13]
+    : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  return {
+    id: bank ? "lpwalkbank" : "lpwalk",
+    city: "lp",
+    name: "老琅勃拉邦城",
+    time: "4–5 小时",
+    bike: false,
+    oldTown: true,
+    bank,
+    desc: oldTownIntro,
+    fastDesc: bank
+      ? "先从早市去王宫，经香芒区沿湄公河走到香通寺，再从南康河一侧登普西山。看过宗西塔，往南下山到传统艺术与民族学中心。最后在 Lao Lao Garden 休息，想对照旧书可继续走到 Utopia 旧址。"
+      : "从早市先去王宫，再到传统艺术与民族学中心。登普西山看宗西塔，沿佛足印一侧下山后直接穿过香芒区，沿河到香通寺。最后从南康河岸过桥去 Dyen Sabai。请先核对王宫开门时间和竹桥通行情况。",
+    stops: ids.map((book, i) => ({ ...oldTownPoints[book - 1], id: i + 1 })),
+  };
+}
+routes.unshift(oldTownRoute(false));
+sources.lpwalk = sources.lpwalkbank = [
+  "Lonely Planet 推荐",
+  "《老挝》纸质指南 · 原书 4.5 公里 · 4–5 小时",
+];
+shorter.lpwalk = [0, 5, 1, 2, 3, 4, 6, 7, 8, 9, 10];
+shorter.lpwalkbank = [0, 5, 6, 7, 8, 9, 4, 3, 2, 1, 10, 11];

@@ -532,3 +532,31 @@ button,
     font-size: 21px;
   }
 }
+
+.ends {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 4px;
+  padding: 4px;
+  background: #e7ece6;
+  border-radius: 12px;
+}
+.ends a {
+  flex: 1;
+  text-align: center;
+  border-radius: 9px;
+  font-size: 14px;
+  padding: 8px 2px;
+  color: #38574d;
+}
+.ends a[aria-current] {
+  background: white;
+  box-shadow: 0 1px 5px #10352a19;
+  font-weight: 700;
+  color: #125944;
+}
+@media (max-width: 410px) {
+  .ends a {
+    font-size: 12px;
+  }
+}
