@@ -135,7 +135,7 @@ footer,
   margin: 12px 0;
 }
 .card:hover,
-.poi:hover {
+.stop:hover {
   border-color: #35856d;
 }
 .card h2 {
@@ -238,7 +238,11 @@ button,
 .top button {
   margin-left: auto;
 }
-.poi {
+.stop {
+  position: relative;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid #dfe7e1;
   width: 100%;
   display: flex;
   align-items: start;
@@ -265,7 +269,7 @@ button,
   margin-top: 6px;
   color: #354d44;
 }
-.active {
+.highlighted {
   border-color: #268465;
   background: #eef7ef;
 }
@@ -338,7 +342,7 @@ button,
   .hero {
     height: 145px;
   }
-  .poi {
+  .stop {
     padding: 12px 8px;
   }
   .panel {
@@ -358,4 +362,25 @@ button,
 #notice {
   bottom: 28px;
   max-width: 75%;
+}
+
+#intro summary { cursor:pointer; color:#15654f; font-weight:600; padding:5px 0; }
+.poi, .photo { padding:0; border:0; color:inherit; text-align:left; background:none; }
+.poi { flex:1; min-width:0; font-size:16px; line-height:1.65; }
+.names { display:block; overflow-wrap:anywhere; }
+.names .num { display:inline-grid; margin-right:4px; vertical-align:middle; }
+.names small { margin-top:4px; color:#53695f; }
+.photo { width:26%; max-width:185px; cursor:zoom-in; color:#53695f; font:400 12px/1.45 system-ui; }
+.photo img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:9px; display:block; margin-bottom:5px; }
+.viewer { width:min(92vw,720px); border:0; color:#173b32; border-radius:16px; padding:16px; }
+.viewer::backdrop { background:#081b19cc; }
+.viewer img { display:block; width:100%; max-height:65dvh; object-fit:contain; margin:10px 0; }
+.viewer form { text-align:right; }
+.viewer a { text-decoration:underline; }
+@media(max-width:540px) {
+  .photo { position:absolute; right:9px; top:12px; width:100px; }
+  .names { margin-right:108px; min-height:116px; }
+  .photo img { height:74px; }
+  .names strong { font-size:16px; }
+  .desc { font-size:15px; }
 }

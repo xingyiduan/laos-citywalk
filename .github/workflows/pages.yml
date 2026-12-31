@@ -26,6 +26,7 @@ jobs:
           MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
         run: |
           mkdir site
+          cp -R photos site/
           cp index.html app.js style.css data.js roads.js google.js leaflet.js leaflet.css leaflet-LICENSE.txt lp.jpg v.jpg site/
           sed -i "s/v=global2/v=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/g" site/index.html
           node <<'JS'

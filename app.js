@@ -96,8 +96,25 @@ function openRoute(route) {
     "</small><h1>" +
     route.name +
     "</h1><p>" +
-    route.desc +
-    "</p>";
+    route.desc.split("\n\n")[0] + "</p>" +
+    '<details><summary>沿途怎么逛</summary><p>' +
+    route.desc.split("\n\n").slice(1).join("</p><p>") + "</p></details>" +
+    (route.bike ? `<details><summary>为什么比原书的 5 公里长？</summary>
+    <p>书页画的是游览示意图，最后还车步行。这里保留 21 站的顺序，由 OSRM 按 OpenStreetMap 的自行车路网串起所有点，连最后一段也按骑行计算。Google Maps 负责显示地图。</p>
+    <p>第 11 站凯旋门需要折返，第 21 站酒吧的公开地址又比书图更靠西，最后一段约 1.4 公里。只想看河景，可在第 20 站还车后就近步行到河边。点地图上的「停靠顺序」可对照各站位置，虚线不代表可通行道路。</p></details>` : "");
+  const viewer = document.createElement("dialog");
+  viewer.className = "viewer";
+  viewer.setAttribute("aria-label", "实景照片与署名");
+  page.append(viewer);
+  function showPhoto(photo) {
+    const license = photo.license.startsWith("publicdomain") ? "CC0 1.0" :
+      "CC " + photo.license.split("/")[1].toUpperCase() + " " + photo.license.split("/")[2];
+    viewer.innerHTML = `<form method="dialog"><button>关闭</button></form>
+      <img src="photos/${photo.id}.jpg" alt="${photo.caption}">
+      <strong>${photo.caption}</strong><br>
+      <small>摄影 ▸ ${photo.author} · <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}" target="_blank" rel="noopener">Wikimedia Commons</a> · <a href="https://creativecommons.org/${photo.license}/" target="_blank" rel="noopener">${license}</a></small>`;
+    viewer.showModal();
+  }
   const $ = (id) => document.getElementById(id);
   let googleMap,
     disposed = false;
@@ -131,32 +148,26 @@ function openRoute(route) {
     $("list").innerHTML = points
       .map(
         (p, i) =>
-          '<button class="poi' +
-          (selected === i ? " active" : "") +
-          '" data-index="' +
-          i +
-          '" ' +
-          (selected === i ? 'aria-current="step"' : "") +
-          '><span class="num ' +
-          (visited.has(p.id) ? "done" : "") +
-          '">' +
-          (visited.has(p.id) ? "✓" : p.id) +
-          '</span><span class="names"><strong>' +
-          label(p) +
-          "</strong><small>" +
-          p.en +
-          '</small><span class="desc">' +
-          p.description +
-          "</span></span>" +
-          (p.uncertain ? '<span class="tag">待核对</span>' : "") +
-          '<span class="chev">›</span></button>',
+          `<article class="stop${selected === i ? " highlighted" : ""}">
+            <button class="poi${selected === i ? " active" : ""}" data-index="${i}" ${selected === i ? 'aria-current="step"' : ""}>
+              <span class="names"><span class="num ${visited.has(p.id) ? "done" : ""}">${visited.has(p.id) ? "✓" : p.id}</span>
+              <strong>${label(p)}</strong> ${p.uncertain ? '<span class="tag">待核对</span>' : ""}
+              <small>${p.en}</small></span>
+              <span class="desc">${p.description}</span>
+            </button>
+            <button class="photo" data-index="${i}" aria-label="放大照片 · ${p.photo.caption}">
+              <img loading="lazy" src="photos/${p.photo.id}.jpg" alt="${p.photo.caption}">
+              <span>${p.photo.caption} ↗</span>
+            </button>
+          </article>`,
       )
       .join("");
-    $("list")
-      .querySelectorAll("button")
-      .forEach(
-        (b) => (b.onclick = () => select(Number(b.dataset.index), true)),
-      );
+    $("list").querySelectorAll(".poi").forEach(
+      (b) => (b.onclick = () => select(Number(b.dataset.index), true)),
+    );
+    $("list").querySelectorAll(".photo").forEach(
+      (b) => (b.onclick = () => showPhoto(points[b.dataset.index].photo)),
+    );
   }
   function pin(p, i) {
     return L.divIcon({
