@@ -1621,8 +1621,9 @@ atelier.stops[3].photo=points[19].photo;
 atelier.stops[3].source=points[19].source;
 routes.splice(routes.findIndex(r=>r.id==="mekong")+1,0,atelier);
 
-routes.push({
+routes.splice(routes.findIndex(route => route.city === "lp") + 1, 0, {
   "id": "craftwalk",
+  "badge": "作者精选",
   "city": "lp",
   "bike": false,
   "name": "琅勃拉邦慢逛 · 从河畔咖啡到手作小店与夜市",

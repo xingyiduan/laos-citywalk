@@ -15,7 +15,7 @@ const coverCredits = [30, 41, 53, 58]
   .join("");
 const cityRoutes = (city) => routes.filter((r) => r.city === city);
 const category = (r) =>
-  `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : "Citywalk 精选"}`;
+  `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : (r.badge || "Citywalk 精选")}`;
 const meta = (r, distance) =>
   category(r) +
   "　" +
