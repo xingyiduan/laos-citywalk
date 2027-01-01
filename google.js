@@ -99,23 +99,30 @@ function googleView(g, element, points, onSelect, onDrag) {
     fillOpacity: 0.1,
     clickable: false,
   });
-  const dot = new g.Circle({
-    strokeWeight: 2,
-    strokeColor: "white",
-    fillColor: "#2478e5",
-    fillOpacity: 1,
-    zIndex: 10,
-    clickable: false,
-  });
-  function resizeDot() {
-    dot.setRadius(
-      (8 * 156543 * Math.cos((dot.getCenter().lat() * Math.PI) / 180)) /
-        2 ** map.getZoom(),
-    );
+  class LocationDot extends g.OverlayView {
+    constructor() {
+      super();
+      this.el = document.createElement("div");
+      this.el.className = "userdot google-userdot";
+      this.el.setAttribute("aria-label", "我的位置");
+    }
+    onAdd() { this.getPanes().floatPane.append(this.el); }
+    draw() {
+      if (!this.pos) return;
+      const xy = this.getProjection()?.fromLatLngToDivPixel(this.pos);
+      if (xy) {
+        this.el.style.left = xy.x + "px";
+        this.el.style.top = xy.y + "px";
+      }
+    }
+    onRemove() { this.el.remove(); }
   }
-  map.addListener("zoom_changed", () => {
-    if (dot.getMap()) resizeDot();
-  });
+  const dot = new LocationDot();
+  let bearing = null;
+  function rotateDot() {
+    setLocationBearing(dot.el, bearing === null ? null : bearing - (map.getHeading() || 0));
+  }
+  map.addListener("heading_changed", rotateDot);
   let road, nav;
   function line(path, color, dashed = false) {
     return new g.Polyline({
@@ -167,8 +174,13 @@ function googleView(g, element, points, onSelect, onDrag) {
     },
     locate(coords, radius) {
       range.setOptions({ map, center: position(coords), radius });
-      dot.setOptions({ map, center: position(coords) });
-      resizeDot();
+      dot.pos = new g.LatLng(coords[0], coords[1]);
+      if (!dot.getMap()) dot.setMap(map);
+      else dot.draw();
+    },
+    heading(value) {
+      bearing = value;
+      rotateDot();
     },
     remove() {
       errors.disconnect();

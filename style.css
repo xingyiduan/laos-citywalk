@@ -302,6 +302,11 @@ button,
   transform: scale(1.22);
 }
 .userdot {
+  position: relative;
+  box-sizing: border-box;
+  width: 19px;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px #647b99, 0 1px 5px #28466880;
   background: #1677ee;
   border: 3px solid white;
   border-radius: 50%;
@@ -588,4 +593,18 @@ em.author-badge { background: #864619; color: white; white-space: nowrap; }
 @media (max-width: 380px) {
   .tools { left: 4px; }
   #toggle-map { right: 4px; padding-inline: 6px; }
+}
+
+.google-userdot { position: absolute; transform: translate(-50%, -50%); }
+.userdot.has-bearing::before {
+  content: "";
+  position: absolute;
+  width: 54px;
+  height: 39px;
+  left: calc(50% - 27px);
+  bottom: calc(50% + 7px);
+  transform-origin: 50% calc(100% + 7px);
+  transform: rotate(var(--bearing));
+  background: linear-gradient(to top, #2478e5ba, #2478e50a);
+  clip-path: polygon(50% 100%, 0 18%, 20% 5%, 50% 0, 80% 5%, 100% 18%);
 }

@@ -138,6 +138,11 @@ function render() {
 }
 window.addEventListener("hashchange", render);
 render();
+function setLocationBearing(el, bearing) {
+  if (!el) return;
+  el.classList.toggle("has-bearing", Number.isFinite(bearing));
+  if (Number.isFinite(bearing)) el.style.setProperty("--bearing", bearing + "deg");
+}
 function openRoute(route) {
   const points = route.stops;
   const roadKey = route.id + (route.fast ? "fast" : "");
@@ -604,6 +609,34 @@ function openRoute(route) {
     overview();
   }
   let lastFix, activePath;
+  let compassActive = false, compassTime = 0, compassBearing = null;
+  function refreshBearing() {
+    const course = lastFix?.coords.heading;
+    const bearing = Date.now() - compassTime < 10000 ? compassBearing :
+      Number.isFinite(course) && lastFix.coords.speed !== 0 ? course : null;
+    if (googleMap) googleMap.heading(bearing);
+    else setLocationBearing(userMarker?.getElement()?.querySelector(".userdot"), bearing);
+  }
+  function onOrientation(event) {
+    const ios = event.webkitCompassHeading;
+    const heading = Number.isFinite(ios) && ios >= 0 ? ios :
+      (event.absolute || event.type === "deviceorientationabsolute") && Number.isFinite(event.alpha) ? -event.alpha : null;
+    if (heading === null) return;
+    compassBearing = heading + (screen.orientation?.angle ?? window.orientation ?? 0);
+    compassTime = Date.now();
+    refreshBearing();
+  }
+  async function startCompass() {
+    if (compassActive || !window.DeviceOrientationEvent) return;
+    compassActive = true;
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === "function" &&
+          await DeviceOrientationEvent.requestPermission() !== "granted") return;
+      if (disposed) return;
+      window.addEventListener("deviceorientationabsolute", onOrientation);
+      window.addEventListener("deviceorientation", onOrientation);
+    } catch { /* Location still works without compass access. */ }
+  }
   function locate() {
     if (!map && !googleMap) {
       status("地图加载中，请稍候");
@@ -613,6 +646,7 @@ function openRoute(route) {
       status("当前浏览器无法使用定位。");
       return;
     }
+    startCompass();
     if (watch !== undefined) {
       if (current) {
         following = true;
@@ -645,7 +679,7 @@ function openRoute(route) {
     if (disposed) return;
     if (googleMap) {
       googleMap.locate(current, pos.coords.accuracy);
-      if (following) googleMap.focus(current);
+      if (following) googleMap.focus(current, 17);
     } else {
       if (!userMarker) {
         userMarker = L.marker(current, {
@@ -655,7 +689,9 @@ function openRoute(route) {
             iconSize: [19, 19],
             iconAnchor: [9, 9],
           }),
-          zIndexOffset: 1000,
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: 10000,
         }).addTo(map);
         accuracy = L.circle(current, {
           radius: pos.coords.accuracy,
@@ -667,10 +703,11 @@ function openRoute(route) {
       userMarker.setLatLng(current);
       accuracy.setLatLng(current).setRadius(pos.coords.accuracy);
       if (following)
-        map.setView(current, Math.max(map.getZoom(), 16), {
+        map.setView(current, Math.max(map.getZoom(), 17), {
           animate: false,
         });
     }
+    refreshBearing();
     $("location").classList.add("tracking");
     status("位置已更新 · 精度约 " + Math.round(pos.coords.accuracy) + " m");
     updateDistance();
@@ -874,6 +911,8 @@ function openRoute(route) {
     routeRequest?.abort();
     routeRequest = null;
     if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+    window.removeEventListener("deviceorientationabsolute", onOrientation);
+    window.removeEventListener("deviceorientation", onOrientation);
     disposed = true;
     authFailure = null;
     googleMap?.remove();
