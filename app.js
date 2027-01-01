@@ -15,7 +15,7 @@ const coverCredits = [30, 41, 53, 58]
   .join("");
 const cityRoutes = (city) => routes.filter((r) => r.city === city);
 const category = (r) =>
-  `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : (r.badge || "Citywalk 精选")}`;
+  `<b class="travel">${r.bike ? "骑行" : "步行"}</b> ${r.fast ? "Citywalk 优化" : sources[r.id] ? "<em>" + sources[r.id][0] + "</em>" : (r.badge ? `<em class="author-badge">${r.badge}</em>` : "Citywalk 精选")}`;
 const meta = (r, distance) =>
   category(r) +
   "　" +
@@ -406,17 +406,12 @@ function openRoute(route) {
     actions.className = "actions";
     row.after(actions);
     actions.innerHTML =
-      '<button class="primary" id="navigate">规划' +
-      mode +
-      '路线</button><button class="secondary" id="arrived">' +
+      `<a class="secondary primary" id="google-navigation" href="https://www.google.com/maps/dir/?api=1&dir_action=navigate&travelmode=${route.bike ? "bicycling" : "walking"}&destination=${q}" target="_blank" rel="noopener">打开 Google 地图导航</a>` +
+      '<button class="secondary" id="arrived">' +
       (visited.has(p.id) ? "取消到访" : "标记到访") +
       "</button>" +
       (next ? '<button class="secondary" id="next">下一站</button>' : "") +
-      '<a class="source" href="https://www.google.com/maps/dir/?api=1&travelmode=' +
-      (route.bike ? "bicycling" : "walking") +
-      "&destination=" +
-      q +
-      '" target="_blank" rel="noopener">Google Maps</a>' +
+      '<button class="secondary" id="navigate">站内导航</button>' +
       '<a class="source" href="' +
       p.source +
       '" target="_blank" rel="noopener">资料</a>';
@@ -431,6 +426,7 @@ function openRoute(route) {
       shop.textContent = "查看门店";
       actions.append(shop);
     }
+    $("google-navigation").onclick = () => usage.event("navigation_request", { poi_name: p.cn, provider: "google_maps" });
     $("navigate").onclick = () => { usage.event("navigation_request", { poi_name: p.cn }); navigate(p); };
     $("arrived").onclick = () => {
       if (visited.has(p.id)) visited.delete(p.id);
@@ -837,6 +833,13 @@ function openRoute(route) {
     }
   }
   $("overview").onclick = overview;
+  const toggleMap = $("toggle-map");
+  toggleMap.onclick = () => {
+    const collapsed = page.classList.toggle("map-collapsed");
+    toggleMap.textContent = collapsed ? "展开地图" : "收起地图";
+    toggleMap.setAttribute("aria-expanded", String(!collapsed));
+    if (!collapsed && map) map.invalidateSize({ pan: false });
+  };
   $("fullroute").onclick = toggleRoad;
   $("location").onclick = locate;
   $("reset").onclick = () => {
