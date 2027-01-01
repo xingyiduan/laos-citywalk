@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
       - name: Prepare public files
         env:
+          BASIC_ANALYTICS_URL: ${{ vars.BASIC_ANALYTICS_URL }}
           GA_ID: ${{ vars.GA4_MEASUREMENT_ID }}
           MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
         run: |
@@ -40,6 +41,9 @@ jobs:
           const id = (process.env.GA_ID || "").trim();
           if (id && !/^G-[A-Z0-9]+$/.test(id)) throw Error("Invalid GA4 measurement ID");
           require("fs").appendFileSync("site/map-config.js", "window.citywalkAnalyticsId = " + JSON.stringify(id) + ";");
+          const basicUrl = (process.env.BASIC_ANALYTICS_URL || "").trim();
+          if (basicUrl && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(basicUrl)) throw Error("Invalid basic analytics endpoint");
+          require("fs").appendFileSync("site/map-config.js", "window.citywalkBasicAnalyticsUrl = " + JSON.stringify(basicUrl) + ";");
           JS
       - uses: actions/upload-pages-artifact@v3
         with:
