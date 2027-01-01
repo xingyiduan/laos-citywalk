@@ -1620,3 +1620,127 @@ const atelier = {
 atelier.stops[3].photo=points[19].photo;
 atelier.stops[3].source=points[19].source;
 routes.splice(routes.findIndex(r=>r.id==="mekong")+1,0,atelier);
+
+routes.push({
+  "id": "craftwalk",
+  "city": "lp",
+  "bike": false,
+  "name": "琅勃拉邦慢逛 · 从河畔咖啡到手作小店与夜市",
+  "time": "约 6 小时（含晚饭）",
+  "desc": "13:30 从湄公河边的 Saffron 出发，沿老城主街逛手织品、香氛与独立设计，18:30 左右到夜市吃晚饭。\n\n13:30–15:15｜河边咖啡、手织品和香氛 · Saffron → Ock Pop Tok → Ban Sabu。<a target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&origin=Saffron+Coffee+Luang+Prabang&destination=Ban+Sabu+Luang+Prabang&waypoints=The+Boutique+by+Ock+Pop+Tok+Luang+Prabang&travelmode=walking\">打开这段步行导航 ↗</a>\n\n15:15–17:15｜主街试衣挑包 · GAEBI → 蓝宅 → TAEC → 对街小店 → Her Works。<a target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&origin=Ban+Sabu+Luang+Prabang&destination=Her+Works+Luang+Prabang&waypoints=GAEBI+Luang+Prabang%7CThe+Blue+House+%2F+Anakha+Luang+Prabang%7CTAEC+Boutique+Luang+Prabang&travelmode=walking\">打开这段步行导航 ↗</a>\n\n17:15–19:30｜首饰、插画与夜市 · 从 Her Works 经 Naga Creations 和 Maison Sam San 去夜市，最后一小时留给晚饭。<a target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&origin=Her+Works+Luang+Prabang&destination=Luang+Prabang+Night+Market+Luang+Prabang&waypoints=Naga+Creations+Art+Jewelry+Luang+Prabang%7CMaison+Sam+San+Luang+Prabang&travelmode=walking\">打开这段步行导航 ↗</a>",
+  "stops": [
+    {
+      "id": 1,
+      "cn": "Saffron Coffee",
+      "en": "河畔咖啡馆",
+      "lat": 19.8952401,
+      "lng": 102.1384525,
+      "description": "坐在河边点一杯老挝咖啡，配酸角挞 Tamarind Tart。把咖啡放在第一站，给下午的手织店多留一点时间。",
+      "source": "https://saffroncoffee.com/our-cafe/"
+    },
+    {
+      "id": 2,
+      "cn": "The Boutique by Ock Pop Tok",
+      "en": "老城手织品店",
+      "lat": 19.8943519,
+      "lng": 102.1409163,
+      "description": "找老城 The Boutique。先比较手织围巾的配色和刺绣，再去二楼看家居织物，建议留半小时。地图为老城门店参考点，请核对招牌。",
+      "source": "https://www.ockpoptok.com/visit-us/",
+      "uncertain": true,
+      "searchName": "The Boutique by Ock Pop Tok Luang Prabang",
+      "offsetX": -15
+    },
+    {
+      "id": 3,
+      "cn": "Ban Sabu",
+      "en": "香氛工作室",
+      "lat": 19.8943519,
+      "lng": 102.1409163,
+      "description": "从植物香水油闻起，再挑手工皂和蜡烛。地图借用附近街区作参考，找店时请按店名导航。",
+      "source": "https://www.trip.com/travel-guide/attraction/luang-prabang/ban-sabu-soap-and-candle-workshop-156906627/",
+      "uncertain": true,
+      "searchName": "Ban Sabu Luang Prabang",
+      "offsetX": 15
+    },
+    {
+      "id": 4,
+      "cn": "GAEBI",
+      "en": "棉麻女装与家居织物",
+      "lat": 19.8940815,
+      "lng": 102.1402037,
+      "description": "在 Sakkaline Road、Ban Wat Sene 找女装店。试试棉麻衣服，也留意系着围巾的小熊。地图以蓝宅附近街区为参考；品牌在 Ban Visoun 另有工作室。",
+      "source": "https://gaebi.co.kr/shopinfo/company.html",
+      "uncertain": true,
+      "searchName": "GAEBI Luang Prabang",
+      "offsetX": -15
+    },
+    {
+      "id": 5,
+      "cn": "The Blue House / Anakha",
+      "en": "蓝宅生活用品店",
+      "lat": 19.8940815,
+      "lng": 102.1402037,
+      "description": "在 Sakkaline Road 9 号认蓝色老宅。把筷架和杯垫摆在一起看看，想象一下放到自己餐桌上的样子。",
+      "source": "https://www.petitfute.co.uk/v52341-luang-prabang/c1085-maison-deco-jardin/c1066-artisanat-d-art/656282-the-blue-house-anakha.html",
+      "offsetX": 15
+    },
+    {
+      "id": 6,
+      "cn": "TAEC Boutique",
+      "en": "主街民族工艺品店",
+      "lat": 19.8934368,
+      "lng": 102.1393019,
+      "description": "选 Ban Vat Sene 主街上的 Boutique。挑一件刺绣或编织品，问问店员来自哪个族群、用了什么材料，再去看对街的小店。",
+      "source": "https://www.taeclaos.org/our-stores/",
+      "offsetX": -15
+    },
+    {
+      "id": 7,
+      "cn": "Khmu 小店〔笔记暂称〕",
+      "en": "TAEC 对街 · 按商品认店",
+      "lat": 19.8934368,
+      "lng": 102.1393019,
+      "description": "正式店名待确认。导航到 TAEC Boutique 后看对街，找陈列扎染手工包和花朵发夹的小铺。两站共用导航点。",
+      "source": "https://www.taeclaos.org/our-stores/",
+      "uncertain": true,
+      "searchName": "TAEC Boutique Luang Prabang",
+      "offsetX": 15
+    },
+    {
+      "id": 8,
+      "cn": "Her Works",
+      "en": "老挝独立设计",
+      "lat": 19.8946291,
+      "lng": 102.1406182,
+      "description": "试背笔记里提到的葛根纤维包和小布包，摸摸纤维的手感，再看看肩带长度和装东西后的轮廓。",
+      "source": "https://herworks.com/locations-vientiane-luangprabang/"
+    },
+    {
+      "id": 9,
+      "cn": "Naga Creations Art Jewelry",
+      "en": "手工首饰",
+      "lat": 19.892432,
+      "lng": 102.1380009,
+      "description": "到 Tangor 餐厅旁找店，先找小僧侣冰箱贴，再逛手工首饰。笔记当时记为每个 15 万基普，价格和现货以当天为准。",
+      "source": "https://www.petitfute.co.uk/v52341-luang-prabang/c1168-shopping-mode-cadeaux/c459-bijoux-horlogerie/656281-naga-creations.html"
+    },
+    {
+      "id": 10,
+      "cn": "Maison Sam San",
+      "en": "插画与咖啡馆",
+      "lat": 19.892358,
+      "lng": 102.1375979,
+      "description": "一楼找原创插画、手作小包和精油唇膏。地图上用 Maison Sam San 搜索，逛累了可以坐下来喝一杯。",
+      "source": "https://wanderlog.com/place/details/9075289/maison-sam-san"
+    },
+    {
+      "id": 11,
+      "cn": "琅勃拉邦夜市",
+      "en": "Luang Prabang Night Market",
+      "lat": 19.8891568,
+      "lng": 102.1337076,
+      "description": "沿王宫前的 Sisavangvong Road 逛摊，再转进小吃巷。分一份老挝烤香肠配糯米饭，看到半圆凹槽的煎盘时，等一份刚出锅的椰浆小饼 Khao Nom Kok。",
+      "source": "https://tourismluangprabang.org/things-to-do/arts-and-shopping/night-market/"
+    }
+  ]
+});

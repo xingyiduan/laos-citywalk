@@ -323,10 +323,10 @@ function openRoute(route) {
               ${p.slot ? `<span class="visit-time">${p.slot}${p.highlight ? "<b>★ 推荐</b>" : ""}</span>` : ""}
               <span class="desc">${p.description}</span>
             </button>
-            <button class="photo" data-index="${i}" aria-label="放大照片 · ${p.photo.caption}">
+            ${p.photo ? `<button class="photo" data-index="${i}" aria-label="放大照片 · ${p.photo.caption}">
               <img loading="lazy" src="photos/${p.photo.id}.jpg" alt="${p.photo.caption}">
               <span>${p.photo.caption} ↗</span>
-            </button>
+            </button>` : ""}
           </article>`,
       )
       .join("");
@@ -395,7 +395,7 @@ function openRoute(route) {
     const p = points[selected],
       next = points[selected + 1];
     const q = encodeURIComponent(
-      p.uncertain ? p.en + " Vientiane Laos" : p.lat + "," + p.lng,
+      p.searchName || (p.uncertain ? p.en + " Vientiane Laos" : p.lat + "," + p.lng),
     );
     const row = $("list").children[selected];
     row
